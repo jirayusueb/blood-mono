@@ -1,0 +1,8 @@
+namespace blog_backend.blog
+
+test "a search is trimmed, holds a letter or a digit, and has at most 100 characters" {
+    assert SearchQuery.of(" blood ")?.value() == "blood"
+    assert (try SearchQuery.of("?!")) is .Err(BlogError.BadSearch)
+    assert (try SearchQuery.of("ก".repeat(100))) is .Ok(_)
+    assert (try SearchQuery.of("ก".repeat(101))) is .Err(BlogError.BadSearch)
+}

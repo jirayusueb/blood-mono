@@ -1,0 +1,589 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T15:46:03.941563+00:00",
+  "title": "Design System: Blog",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#111827",
+        "tonalRamp": [
+          "#1a2232",
+          "#28395c",
+          "#3b5387",
+          "#4d6db2",
+          "#7890c4",
+          "#a3b3d7",
+          "#cad3e8",
+          "#eef1f6"
+        ]
+      },
+      "ink-quiet": {
+        "role": "neutral",
+        "displayName": "Quiet Ink",
+        "canonical": "#4b5563",
+        "tonalRamp": [
+          "#22262a",
+          "#39414b",
+          "#545f6e",
+          "#6e7d91",
+          "#919cab",
+          "#b4bbc6",
+          "#d3d8de",
+          "#f1f2f4"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#616161",
+          "#808080",
+          "#9e9e9e",
+          "#bdbdbd",
+          "#d9d9d9",
+          "#f2f2f2"
+        ]
+      },
+      "ground-quiet": {
+        "role": "neutral",
+        "displayName": "Quiet Ground",
+        "canonical": "#f3f5f9",
+        "tonalRamp": [
+          "#1c2330",
+          "#2c3b58",
+          "#415681",
+          "#5571aa",
+          "#7e93be",
+          "#a7b5d3",
+          "#ccd5e6",
+          "#eff1f6"
+        ]
+      },
+      "ground-pointed": {
+        "role": "neutral",
+        "displayName": "Pointed Ground",
+        "canonical": "#eef1f6",
+        "tonalRamp": [
+          "#1d2430",
+          "#2e3d57",
+          "#43597f",
+          "#5876a7",
+          "#8097bc",
+          "#a8b8d1",
+          "#cdd6e5",
+          "#eff1f5"
+        ]
+      },
+      "link-blue": {
+        "role": "primary",
+        "displayName": "Link Blue",
+        "canonical": "#2563eb",
+        "tonalRamp": [
+          "#0d1d40",
+          "#0b2e79",
+          "#1043b2",
+          "#1558ea",
+          "#4d80ef",
+          "#86a8f4",
+          "#b9cdf9",
+          "#eaeffb"
+        ]
+      },
+      "marker-blue": {
+        "role": "primary",
+        "displayName": "Marker Blue",
+        "canonical": "#cfe0ff",
+        "tonalRamp": [
+          "#081d45",
+          "#002f85",
+          "#0045c2",
+          "#005aff",
+          "#3d82ff",
+          "#7aa9ff",
+          "#b2ceff",
+          "#e8effc"
+        ]
+      },
+      "on-blue": {
+        "role": "neutral",
+        "displayName": "On Blue",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#616161",
+          "#808080",
+          "#9e9e9e",
+          "#bdbdbd",
+          "#d9d9d9",
+          "#f2f2f2"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#dde2ea",
+        "tonalRamp": [
+          "#1f252d",
+          "#333f52",
+          "#4a5c78",
+          "#61799e",
+          "#8799b5",
+          "#adb9cc",
+          "#d0d7e2",
+          "#f0f2f5"
+        ]
+      },
+      "field-line": {
+        "role": "neutral",
+        "displayName": "Field Line",
+        "canonical": "#8b94a3",
+        "tonalRamp": [
+          "#23252a",
+          "#3b404a",
+          "#565e6c",
+          "#717c8e",
+          "#939ba9",
+          "#b5bbc4",
+          "#d4d8dd",
+          "#f1f2f3"
+        ]
+      },
+      "fault-red": {
+        "role": "status",
+        "displayName": "Fault Red",
+        "canonical": "#b91c1c",
+        "tonalRamp": [
+          "#3d1010",
+          "#731111",
+          "#a81919",
+          "#dd2222",
+          "#e65757",
+          "#ee8c8c",
+          "#f5bdbd",
+          "#faebeb"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark theme)",
+        "canonical": "#e7eaf0",
+        "tonalRamp": [
+          "#1f242d",
+          "#333d52",
+          "#4b5977",
+          "#62769d",
+          "#8897b4",
+          "#adb8cc",
+          "#d0d6e2",
+          "#f0f1f5"
+        ]
+      },
+      "ink-quiet-dark": {
+        "role": "neutral",
+        "displayName": "Quiet Ink (dark theme)",
+        "canonical": "#a7b0be",
+        "tonalRamp": [
+          "#22252b",
+          "#38404c",
+          "#525e6f",
+          "#6c7b93",
+          "#909bad",
+          "#b3bbc7",
+          "#d3d8de",
+          "#f1f2f4"
+        ]
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "Ground (dark theme)",
+        "canonical": "#12161d",
+        "tonalRamp": [
+          "#1f242d",
+          "#333e52",
+          "#4a5b78",
+          "#62779d",
+          "#8798b5",
+          "#adb8cc",
+          "#d0d6e2",
+          "#f0f2f5"
+        ]
+      },
+      "ground-quiet-dark": {
+        "role": "neutral",
+        "displayName": "Quiet Ground (dark theme)",
+        "canonical": "#1c232e",
+        "tonalRamp": [
+          "#1f252e",
+          "#323f52",
+          "#495c78",
+          "#60799f",
+          "#8799b6",
+          "#adb9cd",
+          "#cfd7e2",
+          "#f0f2f5"
+        ]
+      },
+      "link-blue-dark": {
+        "role": "primary",
+        "displayName": "Link Blue (dark theme)",
+        "canonical": "#8ab4ff",
+        "tonalRamp": [
+          "#081e45",
+          "#003085",
+          "#0046c2",
+          "#005cff",
+          "#3d83ff",
+          "#7aaaff",
+          "#b2ceff",
+          "#e8effc"
+        ]
+      },
+      "button-blue-dark": {
+        "role": "primary",
+        "displayName": "Button Blue (dark theme)",
+        "canonical": "#2f6bea",
+        "tonalRamp": [
+          "#0d1d3f",
+          "#0c2f78",
+          "#1245b0",
+          "#175ae8",
+          "#4f82ed",
+          "#87a9f3",
+          "#bacef8",
+          "#eaeffb"
+        ]
+      },
+      "tip-green": {
+        "role": "status",
+        "displayName": "Tip Green",
+        "canonical": "#166534",
+        "tonalRamp": [
+          "#133a22",
+          "#186d38",
+          "#239f52",
+          "#2ed16c",
+          "#60dc8f",
+          "#92e7b2",
+          "#c0f1d3",
+          "#ecf9f1"
+        ]
+      },
+      "diagram-1": {
+        "role": "diagram",
+        "displayName": "Diagram Teal",
+        "canonical": "#00806a",
+        "tonalRamp": [
+          "#08453a",
+          "#00856e",
+          "#00c2a0",
+          "#00ffd3",
+          "#3dffde",
+          "#7affe8",
+          "#b2fff2",
+          "#e8fcf9"
+        ]
+      },
+      "diagram-2": {
+        "role": "diagram",
+        "displayName": "Diagram Amber",
+        "canonical": "#b45309",
+        "tonalRamp": [
+          "#42230b",
+          "#7e3a06",
+          "#b95509",
+          "#f3700c",
+          "#f69246",
+          "#f9b581",
+          "#fbd4b6",
+          "#fbf1e9"
+        ]
+      },
+      "diagram-3": {
+        "role": "diagram",
+        "displayName": "Diagram Violet",
+        "canonical": "#7c3aed",
+        "tonalRamp": [
+          "#200d40",
+          "#340b79",
+          "#4c10b2",
+          "#6415ea",
+          "#894def",
+          "#ae86f4",
+          "#d0b9f9",
+          "#f0eafb"
+        ]
+      },
+      "diagram-4": {
+        "role": "diagram",
+        "displayName": "Diagram Olive",
+        "canonical": "#5f6f00",
+        "tonalRamp": [
+          "#3c4508",
+          "#718500",
+          "#a6c200",
+          "#daff00",
+          "#e3ff3d",
+          "#ecff7a",
+          "#f4ffb2",
+          "#fafce8"
+        ]
+      },
+      "diagram-5": {
+        "role": "diagram",
+        "displayName": "Diagram Pink",
+        "canonical": "#be1a78",
+        "tonalRamp": [
+          "#3d0f2a",
+          "#75104a",
+          "#aa176c",
+          "#e01f8e",
+          "#e855a9",
+          "#ef8ac4",
+          "#f6bcdd",
+          "#faebf3"
+        ]
+      },
+      "diagram-1-dark": {
+        "role": "diagram",
+        "displayName": "Diagram Teal (dark theme)",
+        "canonical": "#2fa89a",
+        "tonalRamp": [
+          "#153733",
+          "#1d685f",
+          "#2a978b",
+          "#38c7b7",
+          "#68d5c8",
+          "#97e2d9",
+          "#c3eee9",
+          "#edf8f7"
+        ]
+      },
+      "diagram-2-dark": {
+        "role": "diagram",
+        "displayName": "Diagram Amber (dark theme)",
+        "canonical": "#c98a2b",
+        "tonalRamp": [
+          "#3a2a12",
+          "#6d4b17",
+          "#a06e22",
+          "#d2902d",
+          "#ddab5f",
+          "#e8c592",
+          "#f2dec0",
+          "#f9f4ec"
+        ]
+      },
+      "diagram-3-dark": {
+        "role": "diagram",
+        "displayName": "Diagram Violet (dark theme)",
+        "canonical": "#a07be8",
+        "tonalRamp": [
+          "#1f113c",
+          "#331471",
+          "#4b1da5",
+          "#6326d9",
+          "#885ae2",
+          "#ae8eeb",
+          "#d0bef4",
+          "#f0ebf9"
+        ]
+      },
+      "diagram-4-dark": {
+        "role": "diagram",
+        "displayName": "Diagram Olive (dark theme)",
+        "canonical": "#86a83c",
+        "tonalRamp": [
+          "#2c3518",
+          "#4e6223",
+          "#728f33",
+          "#96bc43",
+          "#afcc70",
+          "#c8dc9d",
+          "#dfebc7",
+          "#f4f7ed"
+        ]
+      },
+      "diagram-5-dark": {
+        "role": "diagram",
+        "displayName": "Diagram Pink (dark theme)",
+        "canonical": "#dd6a9f",
+        "tonalRamp": [
+          "#391325",
+          "#6c193f",
+          "#9e245c",
+          "#d02f79",
+          "#db6199",
+          "#e693b9",
+          "#f1c1d7",
+          "#f9ecf2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "The page's one h1."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "A post's title in a list, and ## in a post."
+      },
+      "post": {
+        "displayName": "Post",
+        "purpose": "What is read."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Everything else."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Dates, tags, hints and button labels."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Code in and between paragraphs."
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating",
+        "value": "0 25px 50px -12px rgb(0 0 0 / 0.25)",
+        "purpose": "The search panel, which floats over the page."
+      }
+    ],
+    "motion": [
+      {
+        "name": "appear",
+        "value": "opacity 240ms ease-out, 25ms apart, at most 8 steps",
+        "purpose": "Items of a list arriving."
+      },
+      {
+        "name": "page",
+        "value": "200ms cross-fade",
+        "purpose": "Changing page; the header and tab bar stay."
+      },
+      {
+        "name": "search",
+        "value": "opacity 160ms ease-out",
+        "purpose": "Opening and closing search."
+      },
+      {
+        "name": "marker",
+        "value": "450ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Drawing the highlight behind found words."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "40rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action of a view.",
+      "html": "<button class=\"ds-btn\">New post</button>",
+      "css": ".ds-btn{font-family:'Noto Sans Variable','Noto Sans Thai Variable',sans-serif;min-height:40px;padding:0 16px;border:0;border-radius:8px;background:var(--primary);color:var(--primary-foreground);font-size:.9375rem;font-weight:500;cursor:pointer}.ds-btn:hover{background:color-mix(in oklab,var(--primary) 88%,black)}.ds-btn:active{filter:brightness(.92)}.ds-btn:focus-visible{outline:2px solid var(--ring);outline-offset:4px}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A label above, a hint below.",
+      "html": "<label class=\"ds-field\">Title<input class=\"ds-input\" value=\"Why I moved my blog to one file\"><span class=\"ds-hint\">Up to 200 characters.</span></label>",
+      "css": ".ds-field{font-family:'Noto Sans Variable','Noto Sans Thai Variable',sans-serif;display:flex;flex-direction:column;gap:8px;font-size:.875rem;font-weight:500;color:var(--foreground)}.ds-input{font:400 1rem inherit;font-family:'Noto Sans Variable','Noto Sans Thai Variable',sans-serif;font-size:1rem;min-height:40px;padding:0 12px;border:1px solid var(--input);border-radius:8px;background:transparent;color:inherit}.ds-input:focus-visible{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 50%,transparent)}.ds-hint{font-weight:400;font-size:.9375rem;color:var(--muted-foreground)}"
+    },
+    {
+      "name": "Post in a list",
+      "kind": "custom",
+      "refersTo": "heading",
+      "description": "A title, its date and its tags.",
+      "html": "<article class=\"ds-post\"><h2><a href=\"#\">Why I moved my blog to one file</a></h2><p>24 December 2026 <a class=\"ds-tag\" href=\"#\">small web</a></p></article>",
+      "css": ".ds-post{font-family:'Noto Sans Variable','Noto Sans Thai Variable',sans-serif;color:var(--foreground)}.ds-post h2{margin:0;font-size:1.5rem;line-height:1.4;letter-spacing:-.01em}.ds-post h2 a{color:inherit;text-decoration:none}.ds-post h2 a:hover{color:var(--link);text-decoration:underline}.ds-post p{margin:4px 0 0;font-size:.9375rem;color:var(--muted-foreground)}.ds-tag{margin-left:8px;color:var(--link);text-decoration:none}.ds-tag:hover{text-decoration:underline}.ds-post a:focus-visible{outline:2px solid var(--ring);outline-offset:4px}"
+    },
+    {
+      "name": "Menu",
+      "kind": "nav",
+      "refersTo": "body",
+      "description": "Plain words, the current one in full ink.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Posts</a><a href=\"#\">Search</a></nav>",
+      "css": ".ds-nav{font-family:'Noto Sans Variable','Noto Sans Thai Variable',sans-serif;display:flex;gap:24px;font-size:1.0625rem}.ds-nav a{color:var(--muted-foreground);text-decoration:none}.ds-nav a[aria-current]{color:var(--foreground)}.ds-nav a:hover{color:var(--link);text-decoration:underline;text-underline-offset:4px}.ds-nav a:focus-visible{outline:2px solid var(--ring);outline-offset:4px}"
+    },
+    {
+      "name": "Status",
+      "kind": "chip",
+      "refersTo": "meta",
+      "description": "Which state a post is in.",
+      "html": "<span class=\"ds-status\">Published</span>",
+      "css": ".ds-status{font-family:'Noto Sans Variable','Noto Sans Thai Variable',sans-serif;display:inline-block;padding:2px 10px;border-radius:999px;background:var(--secondary);color:var(--secondary-foreground);font-size:.75rem;font-weight:500}"
+    },
+    {
+      "name": "Callout",
+      "kind": "custom",
+      "refersTo": "post",
+      "description": "A note, tip or warning inside a post.",
+      "html": "<div class=\"ds-callout\"><strong>Warning</strong><p>Mind the gap.</p></div>",
+      "css": ".ds-callout{font-family:'Noto Sans Variable','Noto Sans Thai Variable',sans-serif;padding:16px;border-radius:8px;background:color-mix(in oklab,var(--warning) 8%,var(--background));color:var(--foreground)}.ds-callout strong{color:var(--warning);font-size:.9375rem}.ds-callout p{margin:4px 0 0;font-size:1.125rem;line-height:1.75}"
+    },
+    {
+      "name": "Code",
+      "kind": "custom",
+      "refersTo": "code-block",
+      "description": "Code with its language and a copy button.",
+      "html": "<div class=\"ds-code\"><div>TypeScript</div><pre><code>const greet = (name: string) =&gt; name</code></pre></div>",
+      "css": ".ds-code{border-radius:8px;background:var(--muted);color:var(--shiki-foreground);padding:12px 16px}.ds-code div{font-family:'Noto Sans Variable','Noto Sans Thai Variable',sans-serif;font-size:.875rem;color:var(--muted-foreground)}.ds-code pre{margin:8px 0 0;overflow-x:auto;font:.984rem/1.6 ui-monospace,Menlo,Consolas,monospace}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Plain Page",
+    "overview": "The page is the writing and very little else. A single 45rem column on white holds a list of titles or one post, and the reader's eye has nowhere else to go. It is the conventional blog, made with care, not a new idea of one.\n\nWhat earns trust here is steadiness. Nothing moves when it is pointed at, pressed or loaded; placeholders are as tall as what replaces them; the header and tab bar hold still while the page behind them changes. The author's pages use the same quiet parts, so writing a post looks like reading one.\n\nThe theme follows the reader's device. Dark is the same design on a blue-black ground, not a second one.",
+    "keyCharacteristics": [
+      "One column, no sidebar, no cards.",
+      "One blue, and it means \"you can press this\".",
+      "One family for two scripts: Noto Sans, with Noto Sans Thai for Thai.",
+      "Fades only; nothing slides, lifts or bounces. Two exceptions, neither of which moves the text: a post's image grows from its place when it is opened, and a marker is drawn over the words a search found."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Blue marks what can be pressed or what was just found. It never decorates.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Scripts Rule",
+        "body": "A post's own text always carries `lang`, and line heights stay at 1.25 or more, or Thai vowels and tone marks are cut.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "**Do** use the tokens in `src/app/styles/global.css`, which hold both themes.",
+      "**Do** keep text at 4.5:1 or better, Quiet Ink being the faintest.",
+      "**Do** give everything that loads a placeholder, an empty state and a failure state.",
+      "**Do** make every target at least 44px high for a finger (`tap-area` for links).",
+      "**Do** turn animation off for reduced motion."
+    ],
+    "donts": [
+      "**Don't** put content in cards, or add covers, avatars, counters or promotion.",
+      "**Don't** move, scale or resize anything on hover, press or load.",
+      "**Don't** put blue on anything that can't be pressed, apart from Marker Blue on found words.",
+      "**Don't** put a coloured bar at the side of a box; a quote is indented, a callout tinted.",
+      "**Don't** use a second typeface, gradient text or small capitals over headings."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "80129b6b6d9c1e40d993c8aabdd40431b38b67acbc013786542373cf57a7a4c3"
+  }
+}

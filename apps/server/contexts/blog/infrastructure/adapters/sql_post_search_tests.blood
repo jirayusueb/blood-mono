@@ -6,7 +6,7 @@ priv fn publish(title: str, tags: Vec<str>, content: str) -> Post needs { PostRe
         content: Markdown.of(content)?, tags: Tags.of(tags)?, created_at: std.time.Timestamp { ns: 1 },
     })?
     let live = made.publish(std.time.Timestamp { ns: 2 })?
-    let _ = PostRepository.replace(live)?
+    let _ = PostRepository.replace(made, live)?
     live
 }
 
@@ -77,14 +77,13 @@ test "only public posts are found, as they were last saved" {
         provide { PostRepository.Sql, PostSearch.Sql } {
             let post = publish("Old name", [], "text")?
             let renamed = post.revise(Title.of("New name")?, post.content(), post.tags(), std.time.Timestamp { ns: 3 })?
-            assert PostRepository.replace(renamed)?
+            assert PostRepository.replace(post, renamed)?
             assert titles("old")?.is_empty() && titles("new")? == ["New name"]
-            assert PostRepository.replace(renamed.archive()?)?
+            let away = renamed.archive()?
+            assert PostRepository.replace(renamed, away)?
             assert titles("new")?.is_empty()
-            assert PostRepository.replace(renamed)?
+            assert PostRepository.replace(away, renamed)?
             assert titles("new")? == ["New name"]
-            assert PostRepository.remove(post.id())?
-            assert titles("new")?.is_empty()
         }
     }
 }

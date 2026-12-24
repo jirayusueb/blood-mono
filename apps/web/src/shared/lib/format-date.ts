@@ -1,3 +1,3 @@
-const medium = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
+const long = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' })
 
-export const formatDate = (time: string) => medium.format(new Date(time))
+export const formatDate = (time: string) => long.format(new Date(time))

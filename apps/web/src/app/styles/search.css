@@ -1,0 +1,62 @@
+@layer components {
+  /* The whole screen on a phone, a panel of one fixed size elsewhere, so results don't resize it. */
+  .search-dialog {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    background: transparent;
+    color: inherit;
+    opacity: 0;
+    transition:
+      opacity 160ms ease-out,
+      display 160ms allow-discrete,
+      overlay 160ms allow-discrete;
+    &[open] {
+      opacity: 1;
+      @starting-style {
+        opacity: 0;
+      }
+    }
+    &::backdrop {
+      background: transparent;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+  .search-scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+  }
+  .search-panel {
+    @apply bg-popover text-popover-foreground absolute inset-0 flex flex-col overflow-hidden;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    @variant sm {
+      @apply inset-x-0 mx-auto rounded-xl shadow-2xl;
+      top: 10vh;
+      bottom: auto;
+      width: min(40rem, 100% - 3rem);
+      height: min(36rem, 76vh);
+    }
+  }
+  .search-results {
+    @apply min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-6;
+    scrollbar-gutter: stable;
+  }
+
+  .found-word {
+    color: inherit;
+    background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 0 / 100% 100%;
+  }
+
+  /* There a background says nothing. */
+  @media (forced-colors: active) {
+    .search-panel {
+      border: 1px solid CanvasText;
+    }
+  }
+}

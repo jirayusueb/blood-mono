@@ -3,10 +3,6 @@ namespace blog_backend.auth
 
 @derive(http.Api)
 pub service Auth {
-    @http.post(path: "/sign-up/email")
-    @http.body(request)
-    fn sign_up(request: SignUpRequest) -> http.With<SignedInResponse> fails { AuthError, http.Answered }
-
     @http.post(path: "/sign-in/email")
     @http.body(request)
     fn sign_in(request: SignInRequest) -> http.With<SignedInResponse> fails { AuthError, http.Answered }
@@ -22,14 +18,14 @@ pub service Auth {
 }
 
 pub layer Auth.Http(move session_cookie: SessionCookie): Auth
-    needs { UserDirectory, AccountRepository, SessionRepository, PasswordHasher, TokenGenerator, std.sys.Clock, std.Log }
+    needs { UserDirectory, AccountRepository, SessionRepository, PasswordHasher, TokenGenerator, std.sys.Clock }
 {
-    fn sign_up(request: SignUpRequest) -> http.With<SignedInResponse> fails { AuthError } {
-        signed_in_answer(blog_backend.auth.sign_up(request.to_input())?, session_cookie)?
-    }
-
     fn sign_in(request: SignInRequest) -> http.With<SignedInResponse> fails { AuthError } {
-        signed_in_answer(blog_backend.auth.sign_in(request.to_input())?, session_cookie)?
+        let output = blog_backend.auth.sign_in(request.to_input())?
+        let set_cookie = session_cookie.issue(output.token)?
+        http.With.ok(SignedInResponse.of(output))
+            .with_header("Set-Cookie", set_cookie)
+            .with_header("Cache-Control", "no-store")
     }
 
     fn sign_out(cookie_token: Option<str>) -> http.With<()> fails { AuthError } {
@@ -45,17 +41,11 @@ pub layer Auth.Http(move session_cookie: SessionCookie): Auth
         let .Some(output) = found else {
             return http.With.ok(Option<SignedInResponse>.None).with_header("Cache-Control", "no-store")
         }
-        let answer = http.With.ok(Option<SignedInResponse>.Some(SignedInResponse.of(output.signed_in))).with_header("Cache-Control", "no-store")
+        let answer = http.With.ok(Option<SignedInResponse>.Some(SignedInResponse.of(output.signed_in)))
+            .with_header("Cache-Control", "no-store")
         if output.renewed {
             return answer.with_header("Set-Cookie", session_cookie.issue(output.signed_in.token)?)
         }
         answer
     }
-}
-
-priv fn signed_in_answer(output: SignedInOutput, session_cookie: SessionCookie) -> http.With<SignedInResponse> fails { AuthError } {
-    let set_cookie = session_cookie.issue(output.token)?
-    http.With.ok(SignedInResponse.of(output))
-        .with_header("Set-Cookie", set_cookie)
-        .with_header("Cache-Control", "no-store")
 }

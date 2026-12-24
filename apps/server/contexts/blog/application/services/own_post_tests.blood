@@ -1,0 +1,37 @@
+namespace blog_backend.blog
+
+priv fn a_draft() -> NewPost fails { BlogError } {
+    NewPost {
+        author: blog_backend.shared.kernel.UserId.of(1), title: Title.of("Title")?, slug: Slug.of("one")?,
+        content: Markdown.of("text")?, tags: Tags.of([])?, created_at: std.time.Timestamp { ns: 1 },
+    }
+}
+
+test "a change made meanwhile is built on, not undone" {
+    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()) } {
+        provide { PostRepository.Sql } {
+            let draft = PostRepository.add(a_draft()?)?
+            let input = OwnPostInput { id: draft.id(), author: draft.author() }
+            let saved = change_own_post(input, { post =>
+                // Someone publishes the draft right after it was read.
+                if !post.is_public() { let _ = PostRepository.replace(post, post.publish(std.time.Timestamp { ns: 5 })?)? }
+                post.revise(Title.of("New")?, post.content(), post.tags(), std.time.Timestamp { ns: 6 })?
+            })?
+            assert saved.status == "published" && saved.title == "New"
+        }
+    }
+}
+
+test "a rule is checked against the post as it is now" {
+    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()) } {
+        provide { PostRepository.Sql } {
+            let draft = PostRepository.add(a_draft()?)?
+            let input = OwnPostInput { id: draft.id(), author: draft.author() }
+            let refused = try change_own_post(input, { post =>
+                if !post.is_public() { let _ = PostRepository.replace(post, post.publish(std.time.Timestamp { ns: 5 })?)? }
+                post.change_slug(Slug.of("two")?, std.time.Timestamp { ns: 6 })?
+            })
+            assert refused is .Err(BlogError.SlugLocked)
+        }
+    }
+}

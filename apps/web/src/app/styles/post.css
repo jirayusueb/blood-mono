@@ -1,0 +1,297 @@
+@layer components {
+  /* A post's text, in a post and in the editor alike. The backend's HTML has no classes of its own. */
+  .post-body {
+    /* The rhythm: what belongs together stands closer. */
+    --between-blocks: 1.25rem;
+    --within-block: 0.75rem;
+    --between-items: 0.5rem;
+    --indent: 1.5rem;
+    /* Text stops here. Code, tables, images and diagrams take the whole column. */
+    --measure: 37rem;
+    /* What wide things lie on, where they fade out at the side. */
+    --box-ground: var(--background);
+
+    font-size: 1.125rem;
+    line-height: 1.75;
+    > * + * {
+      margin-top: var(--between-blocks);
+    }
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      @apply font-bold;
+      line-height: 1.4;
+    }
+    > :is(h1, h2) {
+      margin-top: 3rem;
+    }
+    > h3 {
+      margin-top: 2.25rem;
+    }
+    > :is(h4, h5, h6) {
+      margin-top: 1.75rem;
+    }
+    > :is(h1, h2, h3, h4, h5, h6) + * {
+      margin-top: var(--within-block);
+    }
+    > :first-child {
+      margin-top: 0;
+    }
+    h1,
+    h2 {
+      @apply text-heading;
+    }
+    h3 {
+      font-size: 1.25rem;
+    }
+    h4 {
+      font-size: 1.125rem;
+    }
+    h5 {
+      font-size: 1rem;
+    }
+    h6 {
+      @apply text-muted-foreground text-meta font-bold;
+    }
+    a {
+      @apply text-link underline underline-offset-4 decoration-1 hover:decoration-2;
+    }
+    del,
+    s {
+      @apply text-muted-foreground;
+    }
+    ul,
+    ol {
+      padding-left: var(--indent);
+    }
+    ul {
+      list-style: disc;
+    }
+    ul ul {
+      list-style: circle;
+    }
+    ul ul ul {
+      list-style: square;
+    }
+    ol {
+      list-style: decimal;
+    }
+    ol ol {
+      list-style: lower-alpha;
+    }
+    ol ol ol {
+      list-style: lower-roman;
+    }
+    li + li {
+      margin-top: var(--between-items);
+    }
+    li::marker {
+      @apply text-muted-foreground tabular-nums;
+    }
+    blockquote {
+      @apply text-muted-foreground;
+      padding-left: var(--indent);
+    }
+    blockquote > * + * {
+      margin-top: var(--within-block);
+    }
+    code {
+      @apply bg-muted rounded-sm px-1 py-0.5 font-mono;
+      font-size: 0.875em;
+      box-decoration-break: clone;
+    }
+    pre {
+      @apply bg-muted overflow-x-auto rounded-lg p-4;
+      line-height: 1.6;
+    }
+    pre code {
+      @apply bg-transparent p-0;
+      color: var(--shiki-foreground);
+    }
+    > :is(p:not(.picture), ul, ol, blockquote) {
+      max-width: var(--measure);
+    }
+    ul[data-type='taskList'] {
+      @apply list-none pl-0;
+    }
+    /* A list may hold ordinary points as well, which keep their markers. */
+    .task {
+      @apply flex list-none;
+      margin-left: calc(-1 * var(--indent));
+      > input {
+        @apply mr-1 shrink-0;
+        margin-block: calc((1lh - 1.5rem) / 2);
+      }
+      > div {
+        @apply min-w-0 flex-1;
+      }
+    }
+    /* Drawn by hand: a reader's boxes are disabled, and the browser would draw those too faint to tell apart.
+       The box is 1rem wide inside a target of 1.5rem. */
+    li > input[type='checkbox'],
+    li > label > input[type='checkbox'] {
+      @apply -ml-1 inline-grid size-6 appearance-none place-items-center;
+      &::before {
+        @apply border-input size-4 rounded-sm border bg-center bg-no-repeat;
+        content: '';
+      }
+      &:checked::before {
+        @apply bg-primary border-primary;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 8.5 2.5 2.5L12 5.5'/%3E%3C/svg%3E");
+      }
+      @media (forced-colors: active) {
+        appearance: auto;
+        &::before {
+          content: none;
+        }
+      }
+    }
+    :is(li, li > div) > :is(ul, ol),
+    :is(li, li > div) > p + * {
+      margin-top: var(--between-items);
+    }
+    img {
+      @apply h-auto max-w-full rounded-lg;
+    }
+    /* A shade at the side shows that there is more. At the end, the cover that scrolls along hides it. */
+    .scroll-box,
+    .tableWrapper,
+    .diagram {
+      @apply overflow-x-auto;
+      background:
+        linear-gradient(to left, var(--box-ground) 40%, transparent) right / 2.5rem 100% no-repeat local,
+        linear-gradient(to left, var(--border), transparent) right / 0.75rem 100% no-repeat scroll;
+    }
+    /* Columns no narrower than their longest word: the box around the table scrolls. */
+    table {
+      @apply text-meta tabular-nums;
+      overflow-wrap: break-word;
+    }
+    th,
+    td {
+      @apply border-b py-2 pr-6;
+    }
+    :is(th, td):last-child {
+      @apply pr-0;
+    }
+    :is(th, td):not([align]) {
+      @apply text-left;
+    }
+    th {
+      @apply border-input font-semibold;
+    }
+    tbody tr:last-child td {
+      @apply border-b-0;
+    }
+    hr {
+      margin-block: 3rem;
+    }
+  }
+
+  /* A code block with a bar on top, the same in a post and in the editor. */
+  .code-block {
+    --box-ground: var(--muted);
+    @apply bg-muted rounded-lg;
+    pre {
+      @apply pt-1;
+    }
+  }
+  .code-block-bar {
+    @apply text-muted-foreground flex items-center justify-between pl-4 text-sm;
+    select {
+      @apply hover:text-foreground -ml-1 h-9 min-w-0 cursor-pointer bg-transparent px-1 pointer-coarse:h-11;
+    }
+  }
+  .code-block-action {
+    @apply hover:text-link flex size-10 cursor-pointer items-center justify-center rounded-lg focus-visible:-outline-offset-4;
+    svg {
+      @apply size-4;
+    }
+    @media (pointer: coarse) {
+      @apply size-11;
+    }
+  }
+  .diagram-source {
+    @apply text-muted-foreground text-meta;
+    summary {
+      @apply hover:text-link w-fit cursor-pointer pointer-coarse:py-2.5;
+    }
+    pre {
+      @apply mt-2 font-mono text-sm;
+    }
+  }
+  .callout {
+    --tone: var(--note);
+    &[data-kind='tip'] {
+      --tone: var(--tip);
+    }
+    &[data-kind='important'] {
+      --tone: var(--important);
+    }
+    &[data-kind='warning'] {
+      --tone: var(--warning);
+    }
+    &[data-kind='caution'] {
+      --tone: var(--caution);
+    }
+    @apply rounded-lg px-4 py-3;
+    --box-ground: color-mix(in oklab, var(--tone) var(--tint), var(--background));
+    background: var(--box-ground);
+    > * + *,
+    .callout-content > * + * {
+      margin-top: 0.75rem;
+    }
+    > .callout-title + * {
+      @apply mt-1;
+    }
+  }
+  .callout-title {
+    @apply flex items-center gap-2 text-meta font-semibold;
+    color: var(--tone);
+    svg {
+      @apply size-[1.125rem];
+    }
+    select {
+      @apply -ml-1 h-8 min-w-0 cursor-pointer bg-transparent px-1 pointer-coarse:h-11;
+    }
+  }
+
+  /* Goes where an image could not be loaded. */
+  .missing-image {
+    @apply bg-muted text-muted-foreground text-meta flex max-w-full flex-col items-center justify-center gap-1 rounded-lg p-4 text-center;
+    width: var(--width, 100%);
+    &:not([style]) {
+      min-height: 9rem;
+    }
+    &.is-small {
+      @apply p-0;
+      svg {
+        @apply mb-0 max-h-full max-w-full;
+      }
+      span {
+        @apply sr-only;
+      }
+    }
+    td &:not(.is-small) {
+      @apply min-w-48;
+    }
+    svg {
+      @apply mb-1 size-7;
+    }
+    span {
+      @apply max-w-full;
+      overflow-wrap: anywhere;
+    }
+  }
+  .missing-image-alt {
+    @apply text-foreground;
+  }
+  @media (forced-colors: active) {
+    .missing-image {
+      border: 1px solid GrayText;
+    }
+  }
+}

@@ -28,7 +28,7 @@ pub layer UserRepository.Sql: UserRepository needs { sql.Db } {
             sql.Error.UniqueViolation => fail .EmailTaken,
             e => fail UserError.of_sql(e),
         }
-        User.create(blog_backend.shared.kernel.UserId.of(id.to_u64()), email, name)
+        User.restore(blog_backend.shared.kernel.UserId.of(id.to_u64()), email, name)
     }
 
     fn remove(id: blog_backend.shared.kernel.UserId) -> bool fails { UserError } {

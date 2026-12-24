@@ -19,10 +19,9 @@ test "every error answer is a problem, and one that is ours names itself" {
                     provide { ProblemAnswers } {
                         provide { WebEdge([WEB]), http.Exchange.FromApp } {
                             let server = http.TestServer.new()?
-                            let ada = sign_up(server, "ada@example.com", "Ada")?
-                            let short = "{\"email\":\"bob@example.com\",\"name\":\"Bob\",\"password\":\"short\"}"
-                            assert is_problem(server.call(http.TestReq.post("/v1/auth/sign-up/email").body_json(short)), 400, "bad-password")?
-                            assert is_problem(server.call(http.TestReq.post("/v1/auth/sign-up/email").body_json(ADA)), 409, "email-taken")?
+                            let ada = signed_in(server, "ada@example.com", "Ada")?
+                            let short = "{\"email\":\"ada@example.com\",\"password\":\"short\"}"
+                            assert is_problem(server.call(http.TestReq.post("/v1/auth/sign-in/email").body_json(short)), 401, "invalid-credentials")?
                             assert is_problem(server.get("/v1/blog/me/posts"), 401, "signed-out")?
                             assert is_problem(server.get("/v1/blog/posts?cursor=nonsense"), 400, "bad-cursor")?
                             assert is_problem(server.get("/v1/blog/posts/none"), 404, "post-missing")?
@@ -31,6 +30,24 @@ test "every error answer is a problem, and one that is ours names itself" {
                             assert is_problem(server.call(http.TestReq.post("/v1/blog/posts").header("Cookie", ada).body_json(POST)), 409, "slug-taken")?
                             assert is_problem(server.call(http.TestReq.post("/v1/blog/posts/1/publish").header("Cookie", ada)), 400, "empty-content")?
                             assert is_problem(server.call(http.TestReq.post("/v1/blog/posts/1/archive").header("Cookie", ada)), 409, "not-published")?
+
+                            for (field, name) in [
+                                ("\"title\":\" \",\"slug\":\"a\",\"content\":\"\",\"tags\":[]", "bad-title"),
+                                ("\"title\":\"A\",\"slug\":\"!\",\"content\":\"\",\"tags\":[]", "bad-slug"),
+                                ("\"title\":\"A\",\"slug\":\"a\",\"content\":\"\",\"tags\":[\" \"]", "bad-tags"),
+                                ("\"title\":\"A\",\"slug\":\"a\",\"content\":\"${"x".repeat(200001)}\",\"tags\":[]", "bad-content"),
+                            ] {
+                                let refused = server.call(http.TestReq.put("/v1/blog/posts/1").header("Cookie", ada).body_json("{$field}"))
+                                assert is_problem(refused, 400, name)?
+                            }
+                            assert is_problem(server.get("/v1/blog/search?q=!"), 400, "bad-search")?
+
+                            let text = "{\"title\":\"Same\",\"slug\":\"same\",\"content\":\"text\",\"tags\":[]}"
+                            assert server.call(http.TestReq.put("/v1/blog/posts/1").header("Cookie", ada).body_json(text)).status == 200
+                            assert server.call(http.TestReq.post("/v1/blog/posts/1/publish").header("Cookie", ada)).status == 200
+                            assert is_problem(server.call(http.TestReq.delete("/v1/blog/posts/1").header("Cookie", ada)), 409, "not-draft")?
+                            let moved = text.replace("same", "moved")
+                            assert is_problem(server.call(http.TestReq.put("/v1/blog/posts/1").header("Cookie", ada).body_json(moved)), 409, "slug-locked")?
 
                             // These never reach a context.
                             assert is_problem(server.call(http.TestReq.delete("/v1/blog/posts").header("Origin", "https://evil.example")), 403, "unknown-origin")?

@@ -31,13 +31,13 @@ pub layer Blog.Logged: Blog needs { Blog, std.Log } {
             e => fail logged_answer("read", e),
         }
     }
-    fn list_own(cursor: Option<str>, cookie: Option<str>) -> OwnPostPageResponse fails { BlogError, http.Answered } {
+    fn list_own(cursor: Option<str>, cookie: Option<str>) -> http.With<OwnPostPageResponse> fails { BlogError, http.Answered } {
         Blog.list_own(cursor, cookie) catch {
             http.Answered { answer } => fail http.Answered { answer },
             e => fail logged_answer("list_own", e),
         }
     }
-    fn get_own(id: u64, cookie: Option<str>) -> OwnPostResponse fails { BlogError, http.Answered } {
+    fn get_own(id: u64, cookie: Option<str>) -> http.With<OwnPostResponse> fails { BlogError, http.Answered } {
         Blog.get_own(id, cookie) catch {
             http.Answered { answer } => fail http.Answered { answer },
             e => fail logged_answer("get_own", e),

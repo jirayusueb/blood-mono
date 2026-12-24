@@ -3,5 +3,6 @@ namespace blog_backend.blog
 pub service PostSearch {
     /// Public posts that hold every word of the query. Those with it all in the title come first, then
     /// in a tag, then anywhere; the newest first among equals.
-    fn search(query: SearchQuery, request: blog_backend.shared.kernel.PageRequest) -> blog_backend.shared.kernel.Page<PostMatch> fails { BlogError }
+    fn search(query: SearchQuery, request: blog_backend.shared.kernel.PageRequest)
+        -> blog_backend.shared.kernel.Page<PostMatch> fails { BlogError }
 }

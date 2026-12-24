@@ -1,0 +1,143 @@
+@layer components {
+  /* The editor writes in the look of `.post-body`, inside a field's border. */
+  .markdown-editor {
+    @apply border-input focus-within:border-ring focus-within:ring-ring/50 min-h-96 rounded-lg border px-4 py-4 focus-within:ring-3;
+    .ProseMirror {
+      @apply outline-none;
+      min-height: 22rem;
+    }
+    .is-empty::before {
+      @apply text-muted-foreground pointer-events-none float-left h-0;
+      content: attr(data-placeholder);
+    }
+    .ProseMirror-selectednode {
+      @apply outline-ring rounded-lg outline-2 outline-offset-2;
+    }
+    ul[data-type='taskList'] li {
+      @apply flex;
+      /* A finger needs more than the box. */
+      > label {
+        @apply relative mr-1 flex h-lh shrink-0 cursor-pointer items-center;
+        &::after {
+          @apply absolute -inset-x-2 inset-y-0 pointer-coarse:-inset-y-1.5;
+          content: '';
+        }
+      }
+      > div {
+        @apply min-w-0 flex-1;
+      }
+    }
+    table {
+      display: table;
+      width: 100%;
+    }
+    th,
+    td {
+      @apply relative min-w-24 align-top;
+    }
+    .selectedCell::after {
+      @apply pointer-events-none absolute inset-0;
+      content: '';
+      background: color-mix(in oklab, var(--link) 18%, transparent);
+    }
+    .code-block .diagram {
+      @apply border-t p-4;
+    }
+    .diagram-problem {
+      @apply text-destructive px-4 pb-3 text-sm;
+    }
+    .diagram-problem:empty {
+      @apply hidden;
+    }
+  }
+  /* The least size keeps "Edit image" in reach when the picture is broken or has no size of its own. */
+  .image-block {
+    @apply relative min-h-14 w-fit max-w-full min-w-[min(8rem,100%)];
+    &:has(> .image-form:not([hidden])) {
+      @apply w-full;
+    }
+  }
+  .image-edit {
+    @apply bg-popover absolute top-2 right-2 border;
+  }
+  .image-form {
+    @apply bg-muted flex flex-col gap-2 rounded-lg p-4;
+  }
+  .image-form-actions {
+    @apply flex gap-2;
+  }
+  .image-form,
+  .editor-menu {
+    input {
+      @apply border-input w-full rounded-lg border outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-3 focus:ring-ring/50;
+    }
+  }
+  .menu-button {
+    @apply text-meta hover:bg-accent flex h-9 shrink-0 min-w-9 cursor-pointer items-center justify-center rounded-md px-2.5 whitespace-nowrap focus-visible:-outline-offset-2 disabled:opacity-60;
+    &[aria-pressed='true'] {
+      @apply bg-accent text-link;
+    }
+    &.is-main {
+      @apply bg-primary text-primary-foreground;
+    }
+    svg {
+      @apply size-4;
+    }
+    @media (pointer: coarse) {
+      @apply h-11 min-w-11;
+    }
+  }
+  .editor-menu {
+    /* As wide as its tools from the start, since its place is worked out from its size. */
+    @apply bg-popover text-popover-foreground absolute z-50 w-max rounded-lg border p-1 shadow-lg;
+    max-width: calc(100vw - 1rem);
+  }
+  .menu-tools {
+    @apply flex items-center gap-1 overflow-x-auto;
+    /* On a narrow phone, a shade at the side says there are more. */
+    background:
+      linear-gradient(to left, var(--popover) 40%, transparent) right / 2.5rem 100% no-repeat local,
+      linear-gradient(to left, var(--border), transparent) right / 0.75rem 100% no-repeat scroll,
+      var(--popover);
+  }
+  .slash-menu {
+    @apply max-h-80 w-64 overflow-y-auto overscroll-contain;
+    [role='option'] {
+      @apply text-meta flex h-10 cursor-pointer items-center gap-3 rounded-md px-3;
+      &[aria-selected='true'] {
+        @apply bg-accent;
+      }
+      svg {
+        @apply text-muted-foreground size-[1.125rem];
+      }
+      kbd {
+        @apply text-muted-foreground ml-auto font-mono text-sm;
+      }
+      @media (pointer: coarse) {
+        @apply h-11;
+      }
+    }
+  }
+
+  /* The result of a save stays in sight, however long the post. */
+  .save-notice {
+    @apply sticky z-10 min-h-9;
+    pointer-events: none;
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    @variant sm {
+      bottom: 1rem;
+    }
+    > span {
+      @apply bg-popover inline-block rounded-lg border px-3 py-1.5;
+    }
+  }
+
+  /* There a background says nothing. */
+  @media (forced-colors: active) {
+    .editor-menu [aria-selected='true'],
+    .editor-menu [aria-pressed='true'] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+}

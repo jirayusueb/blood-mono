@@ -10,3 +10,9 @@ test "text that is not an email is refused" {
         assert (try Email.of(bad)) is .Err(UserError.BadEmail)
     }
 }
+
+test "an email has at most 254 bytes" {
+    let host = "@example.com"
+    assert (try Email.of("${"x".repeat(254 - host.len())}$host")) is .Ok(_)
+    assert (try Email.of("${"x".repeat(255 - host.len())}$host")) is .Err(UserError.BadEmail)
+}

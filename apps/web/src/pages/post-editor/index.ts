@@ -1,1 +1,1 @@
-export { PostEditorPage } from './ui/PostEditorPage'
+export { PostEditorPage, PostEditorPlaceholder } from './ui/PostEditorPage'

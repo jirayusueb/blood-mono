@@ -1,0 +1,45 @@
+namespace blog_backend
+
+test "without settings the server is safe: the cookie is Secure and Lax, and nobody gets an account" {
+    provide { std.sys.Env.Test } {
+        assert web_origins() == ["http://localhost:3000"]
+        assert session_cookie()?.issue("abc")?.contains("SameSite=Lax; Secure; HttpOnly")
+        assert author()? is .None
+        assert log_config()?.min_level is .Info
+    }
+}
+
+test "origins are split at commas and trimmed" {
+    provide { std.sys.Env.Test } {
+        std.sys.Env.Test.set("WEB_ORIGINS", " https://a.example, https://b.example ,")
+        assert web_origins() == ["https://a.example", "https://b.example"]
+    }
+}
+
+test "a setting the server can't read stops it" {
+    for name in ["AUTH_COOKIE_SECURE", "AUTH_COOKIE_SAME_SITE"] {
+        provide { std.sys.Env.Test } {
+            std.sys.Env.Test.set(name, "maybe")
+            let cookie: Option<blog_backend.auth.SessionCookie> = try session_cookie()
+            assert cookie is .None
+        }
+    }
+    for name in ["LOG_LEVEL", "LOG_FORMAT"] {
+        provide { std.sys.Env.Test } {
+            std.sys.Env.Test.set(name, "maybe")
+            assert (try log_config()) is .Err(BadSetting { .. })
+        }
+    }
+}
+
+test "an author needs a name beside the email; the password may be gone" {
+    provide { std.sys.Env.Test } {
+        std.sys.Env.Test.set("AUTHOR_EMAIL", "ada@example.com")
+        assert (try author()) is .Err(BadSetting { .. })
+        std.sys.Env.Test.set("AUTHOR_NAME", "Ada")
+        assert author()? is .Some(blog_backend.auth.SeedAuthorInput { password: "", .. })
+        std.sys.Env.Test.set("AUTHOR_PASSWORD", "correct horse")
+        let .Some(ada) = author()? else { assert false; return }
+        assert ada.email == "ada@example.com" && ada.name == "Ada" && ada.password == "correct horse"
+    }
+}

@@ -1,8 +1,0 @@
-namespace blog_backend.auth
-
-priv fn start_session(user: AuthUser) -> SignedInOutput needs { SessionRepository, TokenGenerator, std.sys.Clock } fails { AuthError } {
-    let token = TokenGenerator.generate()?
-    let session = Session.start(token, user.id, std.sys.Clock.wall())
-    SessionRepository.add(session)?
-    SignedInOutput.of(user, session, token)
-}

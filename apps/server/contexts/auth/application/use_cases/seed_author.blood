@@ -1,0 +1,48 @@
+namespace blog_backend.auth
+
+/// The only way an account is made: nobody signs up. One that exists stays as it is.
+pub fn seed_author(input: SeedAuthorInput) -> SeedAuthorOutput
+    needs { UserDirectory, AccountRepository, PasswordHasher, std.Log }
+    fails { AuthError }
+{
+    let .Some(user) = UserDirectory.find_by_email(input.email)? else {
+        // A bad password or a failing hasher shows before anything is stored.
+        register_with_password(input, PasswordHasher.hash(Password.of(input.password)?)?)?
+        return .Added
+    }
+    let .Some(account) = AccountRepository.find_password_account(user.id)? else {
+        // The server was stopped between the two writes of `register_with_password`.
+        AccountRepository.add(Account.with_password(user.id, PasswordHasher.hash(Password.of(input.password)?)?))?
+        return .Added
+    }
+    // Once the account exists nothing needs the password, so it may be cleared from the settings.
+    if input.password.is_empty() { return .Unchanged }
+    let .Ok(password) = try Password.of(input.password) else { return .OtherPassword }
+    if PasswordHasher.matches(password, account.password_hash())? { .Unchanged } else { .OtherPassword }
+}
+
+/// The user and the account live in different contexts, so no one transaction covers both: when the
+/// second step fails, `errdefer` undoes the first, or the email would stay taken by a user nobody can
+/// sign in as.
+priv fn register_with_password(input: SeedAuthorInput, hash: PasswordHash)
+    needs { UserDirectory, AccountRepository, std.Log }
+    fails { AuthError }
+{
+    let user = UserDirectory.register(input.email, input.name)?
+    errdefer undo_registration(user.id)
+    AccountRepository.add(Account.with_password(user.id, hash))?
+}
+
+/// Best effort: the failure that led here is the one to report. One from cleaning up is logged,
+/// because it leaves the email taken until someone removes that user.
+priv fn undo_registration(id: blog_backend.shared.kernel.UserId) needs { UserDirectory, std.Log } {
+    UserDirectory.unregister(id) catch {
+        e => {
+            let cause = "$e"
+            std.Log.log(.Error, "auth", "a user without an account is left behind", [
+                .Uint("user_id", id.value()),
+                .Str("cause", cause),
+            ])
+        },
+    }
+}

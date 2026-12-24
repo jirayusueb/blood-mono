@@ -4,13 +4,18 @@ pub layer SessionRepository.Sql: SessionRepository needs { sql.Db } {
 
     fn add(session: Session) fails { AuthError } {
         let row = SessionRow.of(session)
-        let _ = sql"INSERT INTO sessions (fingerprint, user_id, expires_at) VALUES (${row.fingerprint}, ${row.user_id}, ${row.expires_at})".exec() catch {
+        let _ = sql"""
+            INSERT INTO sessions (fingerprint, user_id, expires_at)
+            VALUES (${row.fingerprint}, ${row.user_id}, ${row.expires_at})
+            """.exec() catch {
             e => fail AuthError.of_sql(e),
         }
     }
 
     fn find(fingerprint: str) -> Option<Session> fails { AuthError } {
-        let found = sql"SELECT fingerprint, user_id, expires_at FROM sessions WHERE fingerprint = $fingerprint".query_opt<SessionRow>() catch {
+        let found = sql"""
+            SELECT fingerprint, user_id, expires_at FROM sessions WHERE fingerprint = $fingerprint
+            """.query_opt<SessionRow>() catch {
             e => fail AuthError.of_sql(e),
         }
         match found {

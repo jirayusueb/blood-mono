@@ -1,0 +1,9 @@
+namespace blog_backend.auth
+
+@derive(Eq, Show, Copy)
+pub enum SeedAuthorOutput {
+    Added,
+    Unchanged,
+    /// The account keeps the password it has; the one given does nothing.
+    OtherPassword,
+}

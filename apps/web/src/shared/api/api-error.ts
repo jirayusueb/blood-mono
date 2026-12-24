@@ -33,9 +33,8 @@ const readApiError = (error: HttpClientError.HttpClientError | Schema.SchemaErro
   )
 }
 
-export const orApiError = <A, R>(
-  request: Effect.Effect<A, HttpClientError.HttpClientError | Schema.SchemaError, R>,
-) => Effect.catch(request, (error) => Effect.flatMap(readApiError(error), Effect.fail))
+export const orApiError = <A, R>(request: Effect.Effect<A, HttpClientError.HttpClientError | Schema.SchemaError, R>) =>
+  Effect.catch(request, (error) => Effect.flatMap(readApiError(error), Effect.fail))
 
 /**
  * What to tell the user about `error`. The backend's own words do for most; a page passes

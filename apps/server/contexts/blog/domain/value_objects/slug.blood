@@ -7,6 +7,30 @@ pub struct Slug { priv value: str }
 
 /// A slug cleans up to itself, so this reads titles, typed slugs and stored ones alike.
 pub fn Slug.of(s: str) -> Slug fails { BlogError } {
+    let value = words_joined(s)
+    if value.is_empty() || char_count(value) > MAX_SLUG_CHARS { fail .BadSlug }
+    Slug { value }
+}
+
+/// Titles may be longer than slugs, so a long one gives only its first words. Thai has few spaces to end at,
+/// so the cut may fall inside a word when the last space is too far back.
+pub fn Slug.from_title(title: Title) -> Slug fails { BlogError } {
+    let cut: str = ""
+    let whole_words: str = ""
+    let count: u64 = 0
+    for c in words_joined(title.value()).chars() {
+        if count == MAX_SLUG_CHARS {
+            if c != '-' && char_count(whole_words) * 2 >= MAX_SLUG_CHARS { cut = whole_words }
+            break
+        }
+        if c == '-' { whole_words = cut.clone() }
+        std.text.push_char(mut cut, c)
+        count = count + 1
+    }
+    Slug.of(cut)?
+}
+
+priv fn words_joined(s: str) -> str {
     let value: str = ""
     let gap = false
     for c in std.text.lower(s).chars() {
@@ -19,8 +43,7 @@ pub fn Slug.of(s: str) -> Slug fails { BlogError } {
         gap = false
         std.text.push_char(mut value, c)
     }
-    if value.is_empty() || char_count(value) > MAX_SLUG_CHARS { fail .BadSlug }
-    Slug { value }
+    value
 }
 
 pub fn Slug.value(s: Slug) -> str { s.value.clone() }

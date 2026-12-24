@@ -4,7 +4,7 @@
   "type": "module",
   "workspaces": ["apps/web"],
   "scripts": {
-    "dev:server": "AUTH_COOKIE_SECURE=false PATH=\"$HOME/.blood/bin:$PATH\" blood run blog_backend.main",
+    "dev:server": "set -a; [ ! -f .env ] || . ./.env; set +a; AUTH_COOKIE_SECURE=false PATH=\"$HOME/.blood/bin:$PATH\" blood run blog_backend.main",
     "dev:web": "npm run dev --workspace apps/web",
     "build:server": "PATH=\"$HOME/.blood/bin:$PATH\" blood build blog_backend.main",
     "build:web": "npm run build --workspace apps/web",

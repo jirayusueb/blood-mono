@@ -1,14 +1,32 @@
 import { Layer, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
-import { Component, Head } from 'effect/ui'
+import { Component, Head, Router } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Blog, explain } from '@/shared/api'
-import { formatDate } from '@/shared/lib/format-date'
-import { ErrorAlert } from '@/shared/ui/error-alert'
-import { Loading } from '@/shared/ui/loading'
-import { TagLinks } from '@/shared/ui/tag-links'
+import { AppRoute } from '@/shared/config'
+import { lastKnown } from '@/shared/lib/last-known'
+import { textLang } from '@/shared/lib/text-lang'
+import { Appear } from '@/shared/ui/appear'
+import { EmptyPage } from '@/shared/ui/empty-state'
+import { LoadFailure } from '@/shared/ui/LoadFailure'
+import { Placeholder, TextLines } from '@/shared/ui/placeholder'
+import { PostMeta } from '@/shared/ui/post-meta'
+import { Skeleton } from '@/shared/ui/skeleton'
 import { ReadPost } from '../api/read-post'
 import { ShowHtml } from './show-html'
+
+const PostPlaceholder = <M>(h: Html.H<M>) =>
+  Placeholder(
+    h,
+    h.div
+      .class('flex flex-col gap-10')
+      .children(
+        h.div
+          .class('flex flex-col gap-3')
+          .children(Skeleton(h, { class: 'text-title h-[1.25em] w-4/5' }), Skeleton(h, { class: 'my-1 h-4 w-44' })),
+        TextLines(h),
+      ),
+  )
 
 export const PostPage = Html.component({
   name: 'PostPage',
@@ -21,26 +39,46 @@ export const PostPage = Html.component({
     init: () => null,
     update: ($) => $.model,
     head: ({ queries }) => [
-      Head.title(AsyncResult.isSuccess(queries.post) ? queries.post.value.title : 'Post'),
+      Head.title(
+        AsyncResult.builder(lastKnown(queries.post))
+          .onSuccess(({ title }) => title)
+          .onErrorTag('ApiError', ({ problem }) =>
+            problem === 'post-missing' ? 'Post not found' : 'Could not be loaded',
+          )
+          .orElse(() => 'Post'),
+      ),
     ],
+    // The new page is announced by its title, so wait for it.
+    subscriptions: ({ queries }) => [AsyncResult.isInitial(queries.post) && Router.unsettled],
     view: (h) =>
       h.div(
-        AsyncResult.builder(h.queries.post)
-          .onInitial(() => Loading(h))
-          .onErrorTag('ApiError', (error) =>
-            ErrorAlert(h, explain(error, { 'post-missing': 'There is no post at this address.' })),
+        AsyncResult.builder(lastKnown(h.queries.post))
+          .onInitial(() => PostPlaceholder(h))
+          .onErrorTag('ApiError', (error, { waiting }) =>
+            error.problem === 'post-missing'
+              ? EmptyPage(h, {
+                  title: 'There is no post here',
+                  text: 'The address may be mistyped, or the post was taken down.',
+                  action: h.a
+                    .class('inline-link tap-area')
+                    .attr('href', AppRoute.Home.href())
+                    .children('See all posts'),
+                })
+              : LoadFailure(h, { props: { reason: explain(error), isTrying: waiting, isWholePage: true } }),
           )
           .onSuccess((post) =>
-            h.article.class('flex flex-col gap-6').children(
-              h.header.class('flex flex-col gap-3').children(
-                h.h1.class('text-3xl font-semibold break-words').children(post.title),
-                h.p
-                  .class('text-muted-foreground text-sm')
-                  .children(`${post.author_name} · ${formatDate(post.published_at)}`),
-                TagLinks(h, post.tags),
+            h.article
+              .class('flex flex-col gap-10')
+              .onMount(Appear({ step: 0 }))
+              .children(
+                h.header
+                  .class('flex flex-col gap-3')
+                  .children(
+                    h.h1.class('text-title').attr('lang', textLang(post.title)).children(post.title),
+                    PostMeta(h, post),
+                  ),
+                h.div.class('post-body').onMount(ShowHtml({ html: post.html })),
               ),
-              h.div.class('post-body').onMount(ShowHtml({ html: post.html })),
-            ),
           )
           .orNull(),
       ),

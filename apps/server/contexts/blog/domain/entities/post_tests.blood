@@ -36,3 +36,10 @@ test "the slug is fixed, and deleting refused, from the first publication on" {
     }
     assert (try draft.archive()) is .Err(BlogError.NotPublished)
 }
+
+test "saving a post moves its last edit, and publishing doesn't" {
+    let draft = draft_of("text")?
+    let revised = draft.revise(Title.of("New")?, draft.content(), draft.tags(), at(4))?
+    assert revised.updated_at() == at(4) && revised.title() == Title.of("New")?
+    assert revised.publish(at(5))?.updated_at() == at(4)
+}

@@ -17,11 +17,11 @@ pub service Blog {
 
     @http.get(path: "/me/posts")
     @http.headers(cookie: "Cookie")
-    fn list_own(cursor: Option<str>, cookie: Option<str>) -> OwnPostPageResponse fails { BlogError, http.Answered }
+    fn list_own(cursor: Option<str>, cookie: Option<str>) -> http.With<OwnPostPageResponse> fails { BlogError, http.Answered }
 
     @http.get(path: "/me/posts/{id}")
     @http.headers(cookie: "Cookie")
-    fn get_own(id: u64, cookie: Option<str>) -> OwnPostResponse fails { BlogError, http.Answered }
+    fn get_own(id: u64, cookie: Option<str>) -> http.With<OwnPostResponse> fails { BlogError, http.Answered }
 
     @http.post(path: "/posts", status: 201)
     @http.headers(cookie: "Cookie")
@@ -50,6 +50,9 @@ priv fn author_of(cookie: Option<str>) -> blog_backend.shared.kernel.UserId need
     identify_author(Credentials { cookie: cookie.clone() })?
 }
 
+/// Drafts are among these, so no cache on the way may keep them.
+priv fn private_answer<T>(move body: T) -> http.With<T> { http.With.ok(body).with_header("Cache-Control", "no-store") }
+
 pub layer Blog.Http: Blog needs { PostRepository, PostSearch, MarkdownRenderer, CurrentAuthor, AuthorDirectory, std.sys.Clock } {
     fn list_published(tag: Option<str>, cursor: Option<str>) -> PostPageResponse fails { BlogError, http.Answered } {
         let after = blog_backend.shared.kernel.cursor_from(cursor)?
@@ -65,14 +68,14 @@ pub layer Blog.Http: Blog needs { PostRepository, PostSearch, MarkdownRenderer, 
         PublishedPostResponse.of(get_published_post(slug)?)
     }
 
-    fn list_own(cursor: Option<str>, cookie: Option<str>) -> OwnPostPageResponse fails { BlogError, http.Answered } {
+    fn list_own(cursor: Option<str>, cookie: Option<str>) -> http.With<OwnPostPageResponse> fails { BlogError, http.Answered } {
         let author = author_of(cookie)?
         let after = blog_backend.shared.kernel.cursor_from(cursor)?
-        OwnPostPageResponse.of(list_own_posts(ListOwnPostsInput { author, after })?)
+        private_answer(OwnPostPageResponse.of(list_own_posts(ListOwnPostsInput { author, after })?))
     }
 
-    fn get_own(id: u64, cookie: Option<str>) -> OwnPostResponse fails { BlogError } {
-        OwnPostResponse.of(get_own_post(OwnPostInput { id, author: author_of(cookie)? })?)
+    fn get_own(id: u64, cookie: Option<str>) -> http.With<OwnPostResponse> fails { BlogError } {
+        private_answer(OwnPostResponse.of(get_own_post(OwnPostInput { id, author: author_of(cookie)? })?))
     }
 
     fn create(cookie: Option<str>, request: CreatePostRequest) -> OwnPostResponse fails { BlogError } {

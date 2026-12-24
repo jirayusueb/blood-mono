@@ -1,10 +1,15 @@
 namespace blog_backend.blog
 
 pub fn create_post(input: CreatePostInput) -> OwnPostOutput needs { PostRepository, std.sys.Clock } fails { BlogError } {
+    let title = Title.of(input.title)?
+    let slug = match input.slug {
+        .Some(typed) => Slug.of(typed)?,
+        .None => Slug.from_title(title)?,
+    }
     let new = NewPost {
         author: input.author,
-        title: Title.of(input.title)?,
-        slug: Slug.of(input.slug ?? input.title)?,
+        title,
+        slug,
         content: Markdown.of(input.content)?,
         tags: Tags.of(input.tags)?,
         created_at: std.sys.Clock.wall(),

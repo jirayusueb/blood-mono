@@ -6,5 +6,15 @@ test "a slug keeps the words of any script" {
     assert Slug.of("../../etc")?.value() == "etc"
     assert Slug.of("hello-big-world")?.value() == "hello-big-world"
     assert (try Slug.of(" -!- ")) is .Err(BlogError.BadSlug)
+    assert (try Slug.of("x".repeat(100))) is .Ok(_)
     assert (try Slug.of("x".repeat(101))) is .Err(BlogError.BadSlug)
+}
+
+test "a long title gives a slug of its first words" {
+    assert Slug.from_title(Title.of("Hello, Big World!")?)?.value() == "hello-big-world"
+    assert Slug.from_title(Title.of("word ".repeat(25))?)?.value() == "${"word-".repeat(19)}word"
+    assert Slug.from_title(Title.of("${"x".repeat(60)} ${"y".repeat(60)}")?)?.value() == "x".repeat(60)
+    assert Slug.from_title(Title.of("${"x".repeat(100)} y")?)?.value() == "x".repeat(100)
+    assert Slug.from_title(Title.of("ก ${"ข".repeat(150)}")?)?.value() == "ก-${"ข".repeat(98)}"
+    assert (try Slug.from_title(Title.of("!?")?)) is .Err(BlogError.BadSlug)
 }

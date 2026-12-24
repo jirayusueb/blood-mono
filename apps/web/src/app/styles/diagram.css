@@ -1,0 +1,451 @@
+/* The `--mermaid-*` variables are Mermaid's own. What it paints with a fixed colour is repainted by class below. */
+@layer components {
+  .diagram {
+    --background: var(--box-ground);
+    --shape: var(--secondary);
+    --shape-line: var(--input);
+    --wash: color-mix(in oklab, var(--muted) 55%, var(--background));
+
+    --mermaid-fontFamily: var(--font-sans);
+    --mermaid-background: var(--background);
+    --mermaid-primaryColor: var(--shape);
+    --mermaid-primaryTextColor: var(--foreground);
+    --mermaid-primaryBorderColor: var(--shape-line);
+    --mermaid-secondaryColor: var(--muted);
+    --mermaid-secondaryTextColor: var(--foreground);
+    --mermaid-tertiaryColor: var(--wash);
+    --mermaid-tertiaryBorderColor: var(--border);
+    --mermaid-lineColor: var(--muted-foreground);
+    --mermaid-textColor: var(--foreground);
+    --mermaid-nodeTextColor: var(--foreground);
+    --mermaid-titleColor: var(--foreground);
+    --mermaid-clusterBkg: var(--wash);
+    --mermaid-clusterBorder: var(--border);
+    --mermaid-edgeLabelBackground: var(--background);
+
+    /* Notes are a side remark, so they look like the callout for one. */
+    --mermaid-noteBkgColor: color-mix(in oklab, var(--warning) var(--tint), var(--background));
+    --mermaid-noteBorderColor: color-mix(in oklab, var(--warning) 45%, var(--background));
+    --mermaid-noteTextColor: var(--foreground);
+    --mermaid-activationBkgColor: var(--border);
+    --mermaid-activationBorderColor: var(--shape-line);
+
+    --mermaid-rowOdd: var(--background);
+    --mermaid-rowEven: var(--muted);
+    --mermaid-erRowOddTextColor: var(--foreground);
+    --mermaid-erRowEvenTextColor: var(--foreground);
+    --mermaid-erMarkerFill: var(--background);
+
+    --mermaid-sectionBkgColor: var(--wash);
+    --mermaid-altSectionBkgColor: var(--background);
+    --mermaid-gridColor: var(--border);
+    --mermaid-doneTaskBkgColor: var(--border);
+    --mermaid-doneTaskBorderColor: var(--border);
+    --mermaid-taskBkgColor: var(--background);
+    --mermaid-activeTaskBkgColor: color-mix(in oklab, var(--diagram-1) 22%, var(--background));
+    --mermaid-activeTaskBorderColor: var(--diagram-1);
+    --mermaid-critBkgColor: color-mix(in oklab, var(--caution) 18%, var(--background));
+    --mermaid-critBorderColor: var(--caution);
+    --mermaid-critTextColor: var(--foreground);
+    --mermaid-todayLineColor: var(--caution);
+
+    --mermaid-pie1: var(--diagram-1);
+    --mermaid-pie2: var(--diagram-2);
+    --mermaid-pie3: var(--diagram-3);
+    --mermaid-pie4: var(--diagram-4);
+    --mermaid-pie5: var(--diagram-5);
+    --mermaid-pie6: var(--muted-foreground);
+    --mermaid-pie7: color-mix(in oklab, var(--diagram-1) 60%, var(--foreground));
+    --mermaid-pie8: color-mix(in oklab, var(--diagram-2) 60%, var(--foreground));
+    --mermaid-pie9: color-mix(in oklab, var(--diagram-3) 60%, var(--foreground));
+    --mermaid-pie10: color-mix(in oklab, var(--diagram-4) 60%, var(--foreground));
+    --mermaid-pie11: color-mix(in oklab, var(--diagram-5) 60%, var(--foreground));
+    --mermaid-pie12: var(--muted-foreground);
+    --mermaid-pieStrokeColor: var(--background);
+    --mermaid-pieOuterStrokeColor: var(--background);
+    --mermaid-pieSectionTextColor: var(--background);
+
+    --mermaid-quadrant1Fill: var(--background);
+    --mermaid-quadrant2Fill: var(--wash);
+    --mermaid-quadrant3Fill: var(--background);
+    --mermaid-quadrant4Fill: var(--wash);
+    --mermaid-quadrant1TextFill: var(--foreground);
+    --mermaid-quadrant2TextFill: var(--foreground);
+    --mermaid-quadrant3TextFill: var(--foreground);
+    --mermaid-quadrant4TextFill: var(--foreground);
+    --mermaid-quadrantInternalBorderStrokeFill: var(--border);
+    --mermaid-quadrantPointFill: var(--diagram-1);
+
+    --mermaid-commitLabelColor: var(--muted-foreground);
+    --mermaid-commitLabelBackground: var(--background);
+    --mermaid-commitLabelFontSize: 12px;
+    --mermaid-tagLabelFontSize: 12px;
+    --mermaid-faceColor: var(--wash);
+
+    --mermaid-packetBlockFillColor: var(--shape);
+    --mermaid-packetBlockStrokeColor: var(--shape-line);
+    --mermaid-packetLabelColor: var(--foreground);
+    --mermaid-packetStartByteColor: var(--muted-foreground);
+    --mermaid-packetEndByteColor: var(--muted-foreground);
+    --mermaid-radarGraticuleColor: var(--border);
+    --mermaid-radarAxisColor: var(--shape-line);
+    --mermaid-c4RelationColor: var(--muted-foreground);
+    --mermaid-c4EdgeLabelBackground: var(--background);
+    --mermaid-c4EdgeLabelColor: var(--foreground);
+
+    svg {
+      @apply mx-auto h-auto;
+    }
+
+    .cluster rect {
+      rx: 8px;
+    }
+    /* On the thinned ground of its group the title follows the theme, whatever colour the author gave the group. */
+    .cluster-label {
+      font-weight: 600;
+      fill: var(--foreground);
+    }
+    .edgeLabel rect {
+      stroke: none;
+    }
+    .edgeLabel text {
+      fill: var(--foreground);
+    }
+    .node rect:not([rx]) {
+      rx: 4px;
+    }
+    .pieCircle {
+      opacity: 1;
+    }
+    .doneText0,
+    .doneText1,
+    .doneText2,
+    .doneText3 {
+      fill: var(--muted-foreground);
+    }
+
+    /* What an author can say about a node, in a flowchart: `id:::tip`. The hues are the callouts'. */
+    .mermaid-flowchart {
+      .node:is(.note, .tip, .important, .warning, .caution) > :is(rect, path, polygon, circle, ellipse) {
+        fill: color-mix(in oklab, var(--tone) calc(var(--tint) + 4%), var(--background));
+        stroke: var(--tone);
+      }
+      .node.note {
+        --tone: var(--note);
+      }
+      .node.tip {
+        --tone: var(--tip);
+      }
+      .node.important {
+        --tone: var(--important);
+      }
+      .node.warning {
+        --tone: var(--warning);
+      }
+      .node.caution {
+        --tone: var(--caution);
+      }
+      .node.quiet > :is(rect, path, polygon, circle, ellipse) {
+        fill: var(--background);
+        stroke-dasharray: 4 3;
+      }
+    }
+
+    /* A colour the author chose is the same in both themes, so the words on it must be too. For a dark one Mermaid
+       sets them itself. Behind other things it is thinned instead, and they follow the theme. */
+    .node:has(
+        > :is(rect, path, polygon, circle, ellipse)[fill]:not(
+            [fill^='var('],
+            [fill^='rgba'],
+            [fill='none'],
+            .divider,
+            .marker
+          )
+      )
+      text:not([fill]) {
+      fill: #111827;
+    }
+    :is(.cluster > rect, rect.rect):not([fill^='var(']) {
+      fill-opacity: 0.35;
+    }
+
+    /* The five tones in their order. The sixth branch and those after it share a neutral one. */
+    --tone: var(--muted-foreground);
+    :is(
+      .section-0,
+      .section-edge-0,
+      .arrow0,
+      .commit0,
+      .label0,
+      .bar-plot-0,
+      .line-plot-0,
+      .actor-0,
+      .radarCurve-0,
+      .radarLegendBox-0
+    ) {
+      --tone: var(--diagram-1);
+    }
+    :is(
+      .section-1,
+      .section-edge-1,
+      .arrow1,
+      .commit1,
+      .label1,
+      .bar-plot-1,
+      .line-plot-1,
+      .actor-1,
+      .radarCurve-1,
+      .radarLegendBox-1
+    ) {
+      --tone: var(--diagram-2);
+    }
+    :is(
+      .section-2,
+      .section-edge-2,
+      .arrow2,
+      .commit2,
+      .label2,
+      .bar-plot-2,
+      .line-plot-2,
+      .actor-2,
+      .radarCurve-2,
+      .radarLegendBox-2
+    ) {
+      --tone: var(--diagram-3);
+    }
+    :is(
+      .section-3,
+      .section-edge-3,
+      .arrow3,
+      .commit3,
+      .label3,
+      .bar-plot-3,
+      .line-plot-3,
+      .actor-3,
+      .radarCurve-3,
+      .radarLegendBox-3
+    ) {
+      --tone: var(--diagram-4);
+    }
+    :is(
+      .section-4,
+      .section-edge-4,
+      .arrow4,
+      .commit4,
+      .label4,
+      .bar-plot-4,
+      .line-plot-4,
+      .actor-4,
+      .radarCurve-4,
+      .radarLegendBox-4
+    ) {
+      --tone: var(--diagram-5);
+    }
+
+    .mindmap-edges .edge {
+      stroke: var(--tone);
+    }
+    .mindmap-node {
+      .node-bkg {
+        fill: color-mix(in oklab, var(--tone) 16%, var(--background));
+      }
+      line {
+        stroke: var(--tone);
+      }
+      text {
+        fill: var(--foreground);
+      }
+      &.section-root .node-bkg {
+        fill: var(--foreground);
+      }
+      &.section-root text {
+        fill: var(--background);
+        font-weight: 600;
+      }
+    }
+  }
+  .diagram .mermaid-sankey {
+    .node:nth-child(1) {
+      --tone: var(--diagram-1);
+    }
+    .node:nth-child(2) {
+      --tone: var(--diagram-2);
+    }
+    .node:nth-child(3) {
+      --tone: var(--diagram-3);
+    }
+    .node:nth-child(4) {
+      --tone: var(--diagram-4);
+    }
+    .node:nth-child(5) {
+      --tone: var(--diagram-5);
+    }
+    .node > rect {
+      fill: var(--tone);
+    }
+    .link {
+      mix-blend-mode: normal !important;
+    }
+    .link > path {
+      stroke: var(--muted-foreground);
+      stroke-opacity: 0.25;
+    }
+    .node-labels {
+      fill: var(--foreground);
+    }
+  }
+  .diagram .mermaid-radar {
+    .radarGraticule {
+      fill: none;
+    }
+    :is([class^='radarCurve'], [class^='radarLegendBox']) {
+      fill: var(--tone);
+      fill-opacity: 0.12;
+      stroke: var(--tone);
+    }
+    text {
+      font-size: 16px;
+    }
+  }
+  .diagram .mermaid-treemap {
+    .treemapSection {
+      fill: var(--wash);
+      stroke: var(--border);
+    }
+    .treemapSectionHeader {
+      fill: none;
+    }
+    .treemapLeaf {
+      fill: var(--shape);
+      fill-opacity: 1;
+      stroke: var(--shape-line);
+      stroke-width: 1px;
+    }
+    text {
+      fill: var(--foreground);
+    }
+  }
+  .diagram .mermaid-kanban {
+    .cluster > rect {
+      fill: var(--shape);
+      stroke: none;
+    }
+    .cluster-label {
+      fill: var(--foreground);
+    }
+  }
+  .diagram .mermaid-c4 {
+    .label-container {
+      fill: var(--shape);
+      stroke: var(--shape-line);
+      stroke-width: 1px;
+    }
+    .label text {
+      fill: var(--foreground);
+    }
+    .edgeLabel rect {
+      stroke: none;
+    }
+  }
+  .diagram .mermaid-architecture {
+    [fill='#087ebf'] {
+      fill: var(--shape);
+    }
+    [fill='#fff'] {
+      fill: var(--foreground);
+    }
+    [stroke='#fff'] {
+      stroke: var(--foreground);
+    }
+  }
+  .diagram .mermaid-gantt .tick text {
+    font-size: 12px;
+  }
+  .diagram .mermaid-gantt text.clickable {
+    fill: var(--link);
+  }
+  .diagram .mermaid-quadrant text {
+    font-size: max(13px, 1em);
+  }
+
+  /* Time has an order, which its place on the line tells, so a timeline needs no tones. */
+  .diagram .mermaid-timeline {
+    .node-bkg {
+      fill: var(--background);
+    }
+    line,
+    .arrowhead {
+      stroke: var(--muted-foreground);
+    }
+    .arrowhead {
+      fill: var(--muted-foreground);
+    }
+    .timeline-node {
+      .node-bkg {
+        stroke: var(--border);
+      }
+      line {
+        stroke: var(--shape-line);
+      }
+      text {
+        fill: var(--foreground);
+      }
+      &[data-id^='per'] {
+        .node-bkg {
+          fill: var(--shape);
+        }
+        text {
+          font-weight: 600;
+        }
+      }
+    }
+  }
+  .diagram .mermaid-gitGraph {
+    .arrow {
+      stroke: var(--tone);
+    }
+    .commit {
+      fill: var(--tone);
+      stroke: var(--tone);
+    }
+    .commit-merge {
+      fill: var(--background);
+    }
+    .branchLabelBkg {
+      fill: color-mix(in oklab, var(--tone) 16%, var(--background));
+    }
+    [class*='branch-label'] {
+      fill: var(--foreground);
+    }
+  }
+  .diagram .plot {
+    /* Paler than a line, which often runs over them. */
+    rect {
+      fill: color-mix(in oklab, var(--tone) 40%, var(--background));
+      stroke: var(--tone);
+      stroke-width: 1px;
+    }
+    path {
+      stroke: var(--tone);
+      stroke-width: 3px;
+    }
+  }
+  .diagram .mermaid-journey {
+    [class^='actor-'] {
+      fill: var(--tone);
+      stroke: var(--background);
+    }
+    rect {
+      stroke: var(--border);
+    }
+    .face {
+      stroke: var(--shape-line);
+    }
+    :is(.eye, .mouth) {
+      stroke: var(--foreground);
+    }
+    .eye {
+      fill: var(--foreground);
+    }
+  }
+}

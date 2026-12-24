@@ -1,7 +1,10 @@
 namespace blog_backend.blog
 
 /// Drafts and archived posts are `Missing`.
-pub fn get_published_post(slug: str) -> PublishedPostOutput needs { PostRepository, AuthorDirectory, MarkdownRenderer } fails { BlogError } {
+pub fn get_published_post(slug: str) -> PublishedPostOutput
+    needs { PostRepository, AuthorDirectory, MarkdownRenderer }
+    fails { BlogError }
+{
     let wanted = Slug.of(slug) catch {
         BlogError.BadSlug => fail .Missing,
         _ => ?,

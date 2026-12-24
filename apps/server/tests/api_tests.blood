@@ -2,7 +2,7 @@ namespace blog_backend
 
 priv const WEB: str = "http://localhost:3000"
 priv const EMPTY: str = "{\"posts\":[],\"next_cursor\":null}"
-priv const ADA: str = "{\"email\":\"Ada@example.com\",\"name\":\"Ada\",\"password\":\"correct horse\"}"
+priv const ADA: str = "{\"email\":\"Ada@example.com\",\"password\":\"correct horse\"}"
 
 test "auth reaches users through the ACL, and the cookie signs the browser in" {
     let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
@@ -10,22 +10,25 @@ test "auth reaches users through the ACL, and the cookie signs the browser in" {
         provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App } {
             provide { WebEdge([WEB]), http.Exchange.FromApp } {
                 let server = http.TestServer.new()?
-                let made = server.call(http.TestReq.post("/v1/auth/sign-up/email").header("Origin", WEB).body_json(ADA))
+                seed("ada@example.com", "Ada")?
+                let made = server.call(http.TestReq.post("/v1/auth/sign-in/email").header("Origin", WEB).body_json(ADA))
                 assert made.status == 200
                 assert made.header("Access-Control-Allow-Origin") == .Some(WEB)
                 assert made.header("Access-Control-Allow-Credentials") == .Some("true")
                 assert made.body_text()?.contains("\"email\":\"ada@example.com\"")
+                assert made.header("Cache-Control") == .Some("no-store")
                 let .Some(line) = made.header("Set-Cookie") else { assert false; return }
                 let pair = std.text.split_once(line.to_owned(), ";")?.before
 
-                let again = server.call(http.TestReq.post("/v1/auth/sign-up/email").body_json(ADA))
-                assert again.status == 409
+                assert server.call(http.TestReq.post("/v1/auth/sign-up/email").body_json(ADA)).status == 404
                 assert server.get("/v1/auth/get-session").body_text()? == "null"
                 let session = server.call(http.TestReq.get("/v1/auth/get-session").header("Cookie", pair))
                 assert session.status == 200 && session.body_text()?.contains("\"name\":\"Ada\"")
+                assert session.header("Cache-Control") == .Some("no-store")
 
                 let out = server.call(http.TestReq.post("/v1/auth/sign-out").header("Cookie", pair))
                 assert out.status == 204
+                assert (out.header("Set-Cookie") ?? "").starts_with("session_token=; Path=/; Max-Age=0")
                 let after = server.call(http.TestReq.get("/v1/auth/get-session").header("Cookie", pair))
                 assert after.body_text()? == "null"
                 assert server.get("/v1/blog/posts").body_text()? == EMPTY
@@ -40,7 +43,7 @@ test "only known origins may change anything or read across origins" {
         provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App } {
             provide { WebEdge([WEB]), http.Exchange.FromApp } {
                 let server = http.TestServer.new()?
-                let evil = server.call(http.TestReq.post("/v1/auth/sign-up/email").header("Origin", "https://evil.example").body_json(ADA))
+                let evil = server.call(http.TestReq.post("/v1/auth/sign-in/email").header("Origin", "https://evil.example").body_json(ADA))
                 assert evil.status == 403
                 assert server.get("/v1/blog/posts").body_text()? == EMPTY
                 let read = server.call(http.TestReq.get("/v1/blog/posts").header("Origin", "https://evil.example"))
@@ -53,8 +56,20 @@ test "only known origins may change anything or read across origins" {
     }
 }
 
-priv fn sign_up(server: http.TestServer, email: str, name: str) -> str needs { http.Exchange } fails { std.NotFound } {
-    let made = server.call(http.TestReq.post("/v1/auth/sign-up/email").body_json("{\"email\":\"${email}\",\"name\":\"${name}\",\"password\":\"correct horse\"}"))
+priv fn seed(email: str, name: str)
+    needs { blog_backend.auth.UserDirectory, blog_backend.auth.AccountRepository, blog_backend.auth.PasswordHasher, std.Log }
+    fails { blog_backend.auth.AuthError }
+{
+    let _ = blog_backend.auth.seed_author(blog_backend.auth.SeedAuthorInput { email: email.clone(), name: name.clone(), password: "correct horse" })?
+}
+
+/// The cookie of a new author.
+priv fn signed_in(server: http.TestServer, email: str, name: str) -> str
+    needs { http.Exchange, blog_backend.auth.UserDirectory, blog_backend.auth.AccountRepository, blog_backend.auth.PasswordHasher, std.Log }
+    fails { std.NotFound, blog_backend.auth.AuthError }
+{
+    seed(email, name)?
+    let made = server.call(http.TestReq.post("/v1/auth/sign-in/email").body_json("{\"email\":\"${email}\",\"password\":\"correct horse\"}"))
     std.text.split_once((made.header("Set-Cookie") ?? "").to_owned(), ";")?.before
 }
 
@@ -64,8 +79,8 @@ test "a post goes from its author's draft to everyone's page and back" {
         provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App } {
             provide { http.Exchange.FromApp } {
                 let server = http.TestServer.new()?
-                let ada = sign_up(server, "ada@example.com", "Ada")?
-                let bob = sign_up(server, "bob@example.com", "Bob")?
+                let ada = signed_in(server, "ada@example.com", "Ada")?
+                let bob = signed_in(server, "bob@example.com", "Bob")?
                 let draft = "{\"title\":\"เริ่มต้น Blood\",\"content\":\"# Hi <script>\",\"tags\":[\"Blood\"]}"
 
                 assert server.call(http.TestReq.post("/v1/blog/posts").body_json(draft)).status == 401
@@ -115,7 +130,7 @@ test "asking for the session renews the cookie once a day, and no other way in i
         provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App } {
             provide { http.Exchange.FromApp } {
                 let server = http.TestServer.new()?
-                let ada = sign_up(server, "ada@example.com", "Ada")?
+                let ada = signed_in(server, "ada@example.com", "Ada")?
                 let token = std.text.split_once(ada, "=")?.after
                 let ask = http.TestReq.get("/v1/auth/get-session").header("Cookie", ada)
                 assert !server.call(ask).has_header("Set-Cookie")
@@ -131,6 +146,62 @@ test "asking for the session renews the cookie once a day, and no other way in i
                 let bearer = server.call(http.TestReq.get("/v1/auth/get-session").bearer(token))
                 assert bearer.body_text()? == "null" && !bearer.has_header("Set-Cookie")
                 assert server.call(http.TestReq.get("/v1/blog/me/posts").bearer(token)).status == 401
+            }
+        }
+    }
+}
+
+test "an author edits and deletes a draft" {
+    let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
+    provide { std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null, sql.sqlite.MemoryWith(migrations: all_migrations()) } {
+        provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App } {
+            provide { http.Exchange.FromApp } {
+                let server = http.TestServer.new()?
+                let ada = signed_in(server, "ada@example.com", "Ada")?
+                let first = "{\"title\":\"First\",\"slug\":\"my-own\",\"content\":\"one\",\"tags\":[]}"
+                let made = server.call(http.TestReq.post("/v1/blog/posts").header("Cookie", ada).body_json(first))
+                let post = made.json<blog_backend.blog.OwnPostResponse>()?
+                assert post.slug == "my-own"
+
+                let own = http.TestReq.get("/v1/blog/me/posts/${post.id}").header("Cookie", ada)
+                let change = "/v1/blog/posts/${post.id}"
+                let second = "{\"title\":\"Second\",\"slug\":\"moved\",\"content\":\"two\",\"tags\":[\"new\"]}"
+                let saved = server.call(http.TestReq.put(change).header("Cookie", ada).body_json(second))
+                assert saved.status == 200 && saved.json<blog_backend.blog.OwnPostResponse>()?.content == "two"
+                let read = server.call(own)
+                assert read.header("Cache-Control") == .Some("no-store")
+                let stored = read.json<blog_backend.blog.OwnPostResponse>()?
+                assert stored.title == "Second" && stored.slug == "moved" && stored.content == "two" && stored.tags == ["new"]
+
+                assert server.call(http.TestReq.delete(change).header("Cookie", ada)).status == 204
+                assert server.call(own).status == 404
+                let list = server.call(http.TestReq.get("/v1/blog/me/posts").header("Cookie", ada))
+                assert list.body_text()? == EMPTY && list.header("Cache-Control") == .Some("no-store")
+            }
+        }
+    }
+}
+
+test "a list goes on where its cursor says" {
+    let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
+    provide { std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null, sql.sqlite.MemoryWith(migrations: all_migrations()) } {
+        provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App } {
+            provide { http.Exchange.FromApp } {
+                let server = http.TestServer.new()?
+                let ada = signed_in(server, "ada@example.com", "Ada")?
+                for n in 1..=21 {
+                    let body = "{\"title\":\"Post $n\",\"content\":\"same word\",\"tags\":[]}"
+                    assert server.call(http.TestReq.post("/v1/blog/posts").header("Cookie", ada).body_json(body)).status == 201
+                    assert server.call(http.TestReq.post("/v1/blog/posts/$n/publish").header("Cookie", ada)).status == 200
+                }
+                for list in ["/v1/blog/posts?", "/v1/blog/me/posts?", "/v1/blog/search?q=word&"] {
+                    let first = server.call(http.TestReq.get(list).header("Cookie", ada)).body_text()?
+                    assert first.contains("\"title\":\"Post 21\"") && !first.contains("\"title\":\"Post 1\"")
+                    let next = std.text.split_once(std.text.split_once(first, "\"next_cursor\":\"")?.after, "\"")?.before
+                    let last = server.call(http.TestReq.get("${list}cursor=$next").header("Cookie", ada)).body_text()?
+                    assert last.contains("\"title\":\"Post 1\"") && !last.contains("\"title\":\"Post 2\"")
+                    assert last.contains("\"next_cursor\":null")
+                }
             }
         }
     }

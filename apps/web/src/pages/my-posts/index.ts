@@ -1,1 +1,1 @@
-export { MyPostsPage } from './ui/MyPostsPage'
+export { MyPostsPage, MyPostsPlaceholder } from './ui/MyPostsPage'

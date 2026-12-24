@@ -27,8 +27,8 @@ priv layer PostRepository.TwoPosts: PostRepository {
         blog_backend.shared.kernel.Page { items: [], next: .None }
     }
     fn add(new: NewPost) -> Post fails { BlogError } { Post.draft(9, new) }
-    fn replace(post: Post) -> bool fails { BlogError } { true }
-    fn remove(id: u64) -> bool fails { BlogError } { false }
+    fn replace(old: Post, new: Post) -> bool fails { BlogError } { true }
+    fn remove_draft(id: u64) -> bool fails { BlogError } { false }
 }
 
 priv fn rewrite(id: u64, slug: str) -> UpdatePostInput {

@@ -1,15 +1,8 @@
 node_modules/
 .blood/
-*.exe
-*.dll
-*.pdb
-*.lib
-*.exp
 *.o
-*.obj
 /blog_backend
 *.db
-.output/
 /apps/web/dist/
 vite.config.ts.timestamp-*
 
@@ -22,3 +15,8 @@ vite.config.ts.timestamp-*
 # SQLite WAL files
 *.db-wal
 *.db-shm
+
+# settings and the author's password
+.env
+.env.*
+!.env.example

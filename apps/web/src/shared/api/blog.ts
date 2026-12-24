@@ -4,7 +4,7 @@ import { Query } from 'effect/ui'
 import { type ApiError, orApiError } from './api-error'
 import { apiClient } from './api-client'
 
-export const PostSummary = Schema.Struct({
+const PostSummary = Schema.Struct({
   title: Schema.String,
   slug: Schema.String,
   tags: Schema.Array(Schema.String),
@@ -85,35 +85,22 @@ export class Blog extends Context.Service<
       const client = yield* apiClient
 
       const send = <A, I>(schema: Schema.Codec<A, I>, request: HttpClientRequest.HttpClientRequest) =>
-        client
-          .execute(request)
-          .pipe(
-            Effect.flatMap(HttpClientResponse.schemaBodyJson(schema)),
-            orApiError,
-          )
+        client.execute(request).pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(schema)), orApiError)
 
       return Blog.of({
         listPublished: ({ tag, cursor }) =>
           send(
             PublishedPostPage,
-            HttpClientRequest.get('/blog/posts').pipe(
-              HttpClientRequest.setUrlParams({ tag, cursor }),
-            ),
+            HttpClientRequest.get('/blog/posts').pipe(HttpClientRequest.setUrlParams({ tag, cursor })),
           ),
         search: ({ query, cursor }) =>
           send(
             FoundPostPage,
-            HttpClientRequest.get('/blog/search').pipe(
-              HttpClientRequest.setUrlParams({ q: query, cursor }),
-            ),
+            HttpClientRequest.get('/blog/search').pipe(HttpClientRequest.setUrlParams({ q: query, cursor })),
           ),
-        read: (slug) =>
-          send(PublishedPost, HttpClientRequest.get(`/blog/posts/${encodeURIComponent(slug)}`)),
+        read: (slug) => send(PublishedPost, HttpClientRequest.get(`/blog/posts/${encodeURIComponent(slug)}`)),
         listOwn: (cursor) =>
-          send(
-            OwnPostPage,
-            HttpClientRequest.get('/blog/me/posts').pipe(HttpClientRequest.setUrlParams({ cursor })),
-          ),
+          send(OwnPostPage, HttpClientRequest.get('/blog/me/posts').pipe(HttpClientRequest.setUrlParams({ cursor }))),
         getOwn: (id) => send(OwnPost, HttpClientRequest.get(`/blog/me/posts/${id}`)),
         create: ({ slug, ...rest }) =>
           send(
@@ -123,18 +110,10 @@ export class Blog extends Context.Service<
             ),
           ),
         update: (id, draft) =>
-          send(
-            OwnPost,
-            HttpClientRequest.put(`/blog/posts/${id}`).pipe(
-              HttpClientRequest.bodyJsonUnsafe(draft),
-            ),
-          ),
+          send(OwnPost, HttpClientRequest.put(`/blog/posts/${id}`).pipe(HttpClientRequest.bodyJsonUnsafe(draft))),
         publish: (id) => send(OwnPost, HttpClientRequest.post(`/blog/posts/${id}/publish`)),
         archive: (id) => send(OwnPost, HttpClientRequest.post(`/blog/posts/${id}/archive`)),
-        delete: (id) =>
-          client
-            .execute(HttpClientRequest.delete(`/blog/posts/${id}`))
-            .pipe(Effect.asVoid, orApiError),
+        delete: (id) => client.execute(HttpClientRequest.delete(`/blog/posts/${id}`)).pipe(Effect.asVoid, orApiError),
       })
     }),
   )

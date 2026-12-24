@@ -1,5 +1,6 @@
 namespace blog_backend.blog
 
 pub fn publish_post(input: OwnPostInput) -> OwnPostOutput needs { PostRepository, std.sys.Clock } fails { BlogError } {
-    save_own_post(load_own_post(input)?.publish(std.sys.Clock.wall())?)?
+    let now = std.sys.Clock.wall()
+    change_own_post(input, { post => post.publish(now)? })?
 }

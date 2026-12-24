@@ -1,148 +1,368 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import './post.css';
+@import './diagram.css';
+@import './image-dialog.css';
+@import './search.css';
+@import './editor.css';
+@import '@fontsource-variable/noto-sans/wght.css';
+@import '@fontsource-variable/noto-sans/wght-italic.css';
+@import '@fontsource-variable/noto-sans-thai/wght.css';
 
-@custom-variant dark (&:is(.dark *));
-
-:root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+/* Arial stretched to Noto Sans's size, so lines don't break anew when the real font arrives. */
+@font-face {
+  font-family: 'Noto Sans Fallback';
+  src: local('Arial');
+  font-weight: 100 500;
+  size-adjust: 105%;
+  ascent-override: 102%;
+  descent-override: 28%;
+  line-gap-override: 0%;
 }
 
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+@font-face {
+  font-family: 'Noto Sans Fallback';
+  src: local('Arial Bold');
+  font-weight: 600 900;
+  size-adjust: 104%;
+  ascent-override: 103%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+}
+
+/* The theme follows the reader's device, so shadcn's `dark:` classes must too. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+:root {
+  color-scheme: light dark;
+  --background: #ffffff;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --link: #2563eb;
+  --mark: #cfe0ff;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1f6;
+  --secondary-foreground: #111827;
+  --muted: #f3f5f9;
+  --muted-foreground: #4b5563;
+  --accent: #eef1f6;
+  --accent-foreground: #111827;
+  --destructive: #b91c1c;
+  --border: #dde2ea;
+  --input: #8b94a3;
+  --ring: #2563eb;
+  --note: #1d4ed8;
+  --tip: #166534;
+  --important: #7e22ce;
+  --warning: #854d0e;
+  --caution: #b91c1c;
+  --tint: 8%;
+  /* Tells apart the parts of a diagram, in this order. Checked for colour blindness, and none is blue: that is
+     for what can be pressed. */
+  --diagram-1: #00806a;
+  --diagram-2: #b45309;
+  --diagram-3: #7c3aed;
+  --diagram-4: #5f6f00;
+  --diagram-5: #be1a78;
+  --shiki-foreground: #1f2937;
+  --shiki-token-comment: #5b6472;
+  --shiki-token-keyword: #a21caf;
+  --shiki-token-string: #15703a;
+  --shiki-token-string-expression: #15703a;
+  --shiki-token-constant: #b45309;
+  --shiki-token-function: #1d4ed8;
+  --shiki-token-parameter: #1f2937;
+  --shiki-token-punctuation: #4b5563;
+  --shiki-token-link: #1d4ed8;
+  --radius: 0.5rem;
+  --control-height: 2.5rem;
+  --scrim: rgb(8 12 20 / 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #12161d;
+    --foreground: #e7eaf0;
+    --card: #12161d;
+    --card-foreground: #e7eaf0;
+    --popover: #1a202a;
+    --popover-foreground: #e7eaf0;
+    --link: #8ab4ff;
+    --mark: #274277;
+    --primary: #2f6bea;
+    --primary-foreground: #ffffff;
+    --secondary: #242c38;
+    --secondary-foreground: #e7eaf0;
+    --muted: #1c232e;
+    --muted-foreground: #a7b0be;
+    --accent: #242c38;
+    --accent-foreground: #e7eaf0;
+    --destructive: #ff9a94;
+    --border: #2d3643;
+    --input: #6b7687;
+    --ring: #8ab4ff;
+    --note: #8ab4ff;
+    --tip: #6fd08c;
+    --important: #d3a5ff;
+    --warning: #f0c050;
+    --caution: #ff9a94;
+    --tint: 14%;
+    --diagram-1: #2fa89a;
+    --diagram-2: #c98a2b;
+    --diagram-3: #a07be8;
+    --diagram-4: #86a83c;
+    --diagram-5: #dd6a9f;
+    --shiki-foreground: #dfe4ec;
+    --shiki-token-comment: #98a2b3;
+    --shiki-token-keyword: #e3a5f5;
+    --shiki-token-string: #8fd9a3;
+    --shiki-token-string-expression: #8fd9a3;
+    --shiki-token-constant: #f3b974;
+    --shiki-token-function: #9cc2ff;
+    --shiki-token-parameter: #dfe4ec;
+    --shiki-token-punctuation: #aab3c0;
+    --shiki-token-link: #9cc2ff;
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control-height: 2.75rem;
+  }
+}
+
+@theme {
+  /* Noto Sans has no Thai letters, so Thai text falls through to the second face. */
+  --font-sans: 'Noto Sans Variable', 'Noto Sans Thai Variable', 'Noto Sans Fallback', sans-serif;
+
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Noto Sans Thai Variable', monospace;
+
+  --text-title: clamp(2rem, 1.5rem + 2.5vw, 2.75rem);
+  --text-title--line-height: 1.25;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-weight: 700;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 1.4;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 700;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.7;
+  --text-meta: 0.9375rem;
+  --text-meta--line-height: 1.6;
 }
 
 @theme inline {
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
-    --color-card: var(--card);
-    --color-card-foreground: var(--card-foreground);
-    --color-popover: var(--popover);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-primary: var(--primary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-secondary: var(--secondary);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-muted: var(--muted);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-accent: var(--accent);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-destructive: var(--destructive);
-    --color-border: var(--border);
-    --color-input: var(--input);
-    --color-ring: var(--ring);
-    --color-chart-1: var(--chart-1);
-    --color-chart-2: var(--chart-2);
-    --color-chart-3: var(--chart-3);
-    --color-chart-4: var(--chart-4);
-    --color-chart-5: var(--chart-5);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
-    --color-sidebar: var(--sidebar);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-ring: var(--sidebar-ring);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-link: var(--link);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
 }
 
 @layer base {
+  html {
+    /* Short and long pages keep the same width. */
+    scrollbar-gutter: stable;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  @media (width < 40rem) {
+    /* What gets the focus must not hide behind the tab bar. */
+    html {
+      scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    }
+  }
+  /* The gutter above stays, so the page behind doesn't move. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  a,
+  button,
+  input,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
   * {
-    @apply border-border outline-ring/50;
-    }
+    @apply border-border;
+  }
+  :focus-visible {
+    @apply outline-ring rounded-xs outline-2 outline-offset-4;
+  }
   body {
-    @apply bg-background text-foreground;
-    }
+    /* Unlike `break-word`, it also lets boxes shrink around a long word. */
+    overflow-wrap: anywhere;
+    @apply bg-background text-foreground text-body caret-link;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--link) 24%, transparent);
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  time {
+    font-variant-numeric: tabular-nums;
+  }
 }
-/* The HTML the backend makes from a post's Markdown. It has no classes of its own. */
+
 @layer components {
-    .post-body {
-        @apply leading-7 break-words;
-        > * + * { @apply mt-5; }
-        h1, h2, h3, h4, h5, h6 { @apply mt-8 font-semibold leading-snug; }
-        > :first-child { @apply mt-0; }
-        h1 { @apply text-2xl; }
-        h2 { @apply text-xl; }
-        h3 { @apply text-lg; }
-        a { @apply underline underline-offset-4; }
-        ul { @apply list-disc pl-6; }
-        ol { @apply list-decimal pl-6; }
-        li + li { @apply mt-1; }
-        blockquote { @apply text-muted-foreground border-l-2 pl-4; }
-        code { @apply bg-muted rounded px-1 py-0.5 font-mono text-sm; }
-        pre { @apply bg-muted overflow-x-auto rounded-lg p-4; }
-        pre code { @apply bg-transparent p-0; }
-        img { @apply h-auto max-w-full rounded-lg; }
-        table { @apply block overflow-x-auto text-sm; }
-        th, td { @apply border px-3 py-1.5 text-left; }
-        hr { @apply my-8; }
+  .page-frame {
+    padding: calc(1rem + env(safe-area-inset-top)) calc(1.5rem + env(safe-area-inset-right))
+      calc(7rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left));
+    @variant sm {
+      padding-top: 2rem;
+      padding-bottom: 5rem;
     }
+  }
+  .tab-bar {
+    padding-bottom: env(safe-area-inset-bottom);
+    view-transition-name: tab-bar;
+  }
+  .site-header {
+    view-transition-name: site-header;
+  }
+  /* An input with an icon before it and, sometimes, a button after. */
+  .field-with-icon {
+    --field-start: 2.5rem;
+    position: relative;
+    > svg {
+      @apply text-muted-foreground pointer-events-none absolute inset-y-0 left-3 my-auto size-[1.125rem];
+    }
+    &:has(.field-action) {
+      --field-end: 3rem;
+    }
+  }
+  .field-action {
+    @apply absolute inset-y-0 right-0 flex w-(--control-height) items-center justify-center focus-visible:-outline-offset-4;
+    svg {
+      @apply size-[1.125rem];
+    }
+  }
+
+  /* A link as tall as a finger, without taking more room. */
+  .tap-area {
+    display: inline-block;
+    max-width: 100%;
+    @media (pointer: coarse) {
+      /* A tag may be as short as "go". */
+      min-width: 1.5rem;
+      padding-block: 0.625rem;
+      margin-block: -0.625rem;
+    }
+  }
+  .inline-link {
+    @apply text-link underline-offset-4 hover:underline;
+  }
+
+  .ask-dialog {
+    @apply bg-popover text-popover-foreground m-auto rounded-xl p-6 shadow-2xl;
+    width: min(26rem, 100% - 3rem);
+    &::backdrop {
+      background: var(--scrim);
+    }
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+  [hidden] {
+    display: none !important;
+  }
+}
+
+/* Outside the layers, to win over the sizes written in shadcn's files. Under 16px, iOS zooms the page when a
+   field is typed in. */
+[data-slot='button'],
+[data-slot='input'] {
+  min-height: var(--control-height);
+}
+[data-slot='button'] {
+  height: auto;
+  white-space: normal;
+  text-align: center;
+  padding-inline: 1rem;
+  font-size: var(--text-meta);
+}
+/* shadcn's button drops a pixel when pressed; here nothing moves under a pointer. */
+[data-slot='button']:active {
+  translate: none;
+  filter: brightness(0.92);
+}
+/* shadcn's own ring is too faint on a red button. */
+[data-slot='button']:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+/* shadcn fades the main button to 80%, which leaves its label too faint on white. */
+[data-slot='button'].bg-primary:hover {
+  background-color: color-mix(in oklab, var(--primary) 88%, black);
+}
+[data-slot='input'],
+[data-slot='textarea'] {
+  padding-inline: var(--field-start, 0.75rem) var(--field-end, 0.75rem);
+  background-color: transparent;
+  font-size: 1rem;
+}
+[data-slot='input'].is-fixed {
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+}
+
+/* The page is about to change its height, which would throw the footer about. */
+main:has([data-slot='skeleton']) ~ footer {
+  visibility: hidden;
+}
+
+[data-slot='skeleton'] {
+  background-color: var(--border);
+  @media (forced-colors: active) {
+    background-color: GrayText;
+    forced-color-adjust: none;
+  }
+}
+
+/* Changing page: the old one goes, the new one comes, and the header and tab bar stay where they are. */
+::view-transition-group(*) {
+  animation-duration: 200ms;
+}
+::view-transition-old(root) {
+  animation-duration: 120ms;
+}
+/* Scrolled far down, their old place is far above, and they would fly in from there. */
+::view-transition-group(site-header),
+::view-transition-group(tab-bar) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
 }

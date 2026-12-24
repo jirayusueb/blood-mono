@@ -1,4 +1,0 @@
-namespace blog_backend.auth
-
-@derive(std.Json)
-pub struct SignUpRequest { pub email: str, pub name: str, pub password: str }

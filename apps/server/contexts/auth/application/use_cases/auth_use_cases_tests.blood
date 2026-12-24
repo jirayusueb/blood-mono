@@ -93,9 +93,37 @@ priv bundle Auth.Fake = {
     UserDirectory.Fake, AccountRepository.Fake, SessionRepository.Fake, PasswordHasher.Fake, TokenGenerator.Random
 }
 
-test "sign-up signs in, and sign-out ends only that session" {
+/// The author made by the seed, signed in.
+priv fn signed_in_author() -> SignedInOutput
+    needs { UserDirectory, AccountRepository, SessionRepository, PasswordHasher, TokenGenerator, std.sys.Clock, std.Log }
+    fails { AuthError }
+{
+    let _ = seed_author(SeedAuthorInput { email: "ada@example.com", name: "Ada", password: "correct horse" })?
+    sign_in(SignInInput { email: "ada@example.com", password: "correct horse" })?
+}
+
+test "the author is seeded once, and keeps the first password" {
     provide { std.sys.Clock.Test, std.sys.Random.Live, std.Log.Null, Auth.Fake } {
-        let first = sign_up(SignUpInput { email: "ada@example.com", name: "Ada", password: "correct horse" })?
+        assert seed_author(SeedAuthorInput { email: "ada@example.com", name: "Ada", password: "correct horse" })? is .Added
+        assert seed_author(SeedAuthorInput { email: "ada@example.com", name: "Ada", password: "another horse" })? is .OtherPassword
+        assert (try sign_in(SignInInput { email: "ada@example.com", password: "another horse" })) is .Err(AuthError.InvalidCredentials)
+        assert (try seed_author(SeedAuthorInput { email: "bob@example.com", name: "Bob", password: "short" })) is .Err(AuthError.BadPassword)
+    }
+}
+
+test "a seeded author needs no password in the settings, and a bad one there stops nothing" {
+    provide { std.sys.Clock.Test, std.sys.Random.Live, std.Log.Null, Auth.Fake } {
+        assert (try seed_author(SeedAuthorInput { email: "ada@example.com", name: "Ada", password: "" })) is .Err(AuthError.BadPassword)
+        assert UserDirectory.find_by_email("ada@example.com")? is .None
+        let _ = signed_in_author()?
+        assert seed_author(SeedAuthorInput { email: "ada@example.com", name: "Ada", password: "" })? is .Unchanged
+        assert seed_author(SeedAuthorInput { email: "ada@example.com", name: "Ada", password: "short" })? is .OtherPassword
+    }
+}
+
+test "sign-out ends only that session" {
+    provide { std.sys.Clock.Test, std.sys.Random.Live, std.Log.Null, Auth.Fake } {
+        let first = signed_in_author()?
         let second = sign_in(SignInInput { email: "ada@example.com", password: "correct horse" })?
         assert first.token != second.token
         let .Some(seen) = get_session(first.token)? else { assert false; return }
@@ -109,7 +137,7 @@ test "sign-up signs in, and sign-out ends only that session" {
 
 test "a wrong password and an unknown email fail alike" {
     provide { std.sys.Clock.Test, std.sys.Random.Live, std.Log.Null, Auth.Fake } {
-        let _ = sign_up(SignUpInput { email: "ada@example.com", name: "Ada", password: "correct horse" })?
+        let _ = seed_author(SeedAuthorInput { email: "ada@example.com", name: "Ada", password: "correct horse" })?
         assert (try sign_in(SignInInput { email: "ada@example.com", password: "wrong horse" })) is .Err(AuthError.InvalidCredentials)
         assert (try sign_in(SignInInput { email: "bob@example.com", password: "correct horse" })) is .Err(AuthError.InvalidCredentials)
         assert (try sign_in(SignInInput { email: "ada@example.com", password: "short" })) is .Err(AuthError.InvalidCredentials)
@@ -118,7 +146,7 @@ test "a wrong password and an unknown email fail alike" {
 
 test "a session is gone after 7 days" {
     provide { std.sys.Clock.Test, std.sys.Random.Live, std.Log.Null, Auth.Fake } {
-        let ada = sign_up(SignUpInput { email: "ada@example.com", name: "Ada", password: "correct horse" })?
+        let ada = signed_in_author()?
         std.sys.Clock.Test.advance(std.time.seconds(SESSION_LIFETIME_SECONDS - 1))
         assert get_session(ada.token)? is .Some(_)
         std.sys.Clock.Test.advance(std.time.seconds(1))
@@ -129,7 +157,7 @@ test "a session is gone after 7 days" {
 
 test "coming back keeps a session alive, reading it doesn't" {
     provide { std.sys.Clock.Test, std.sys.Random.Live, std.Log.Null, Auth.Fake } {
-        let ada = sign_up(SignUpInput { email: "ada@example.com", name: "Ada", password: "correct horse" })?
+        let ada = signed_in_author()?
         let .Some(fresh) = renew_session(ada.token)? else { assert false; return }
         assert !fresh.renewed && fresh.signed_in.expires_at == ada.expires_at
         // Twice as long as a session lasts, with a visit every six days.
@@ -145,12 +173,12 @@ test "coming back keeps a session alive, reading it doesn't" {
     }
 }
 
-test "a sign-up that can't store its account leaves the email free" {
+test "a seed that can't store its account leaves the email free" {
     provide {
         std.sys.Clock.Test, std.sys.Random.Live, std.Log.Null, UserDirectory.Fake, AccountRepository.Down,
         SessionRepository.Fake, PasswordHasher.Fake, TokenGenerator.Random
     } {
-        assert (try sign_up(SignUpInput { email: "ada@example.com", name: "Ada", password: "correct horse" })) is .Err(AuthError.Internal { .. })
+        assert (try seed_author(SeedAuthorInput { email: "ada@example.com", name: "Ada", password: "correct horse" })) is .Err(AuthError.Internal { .. })
         assert UserDirectory.find_by_email("ada@example.com")? is .None
     }
 }
@@ -166,14 +194,38 @@ priv layer UserDirectory.Stuck: UserDirectory {
     }
 }
 
-test "a failed cleanup doesn't hide why the sign-up failed" {
+test "a failed cleanup doesn't hide why the seed failed" {
     provide {
         std.sys.Clock.Test, std.sys.Random.Live, std.Log.Null, UserDirectory.Stuck, AccountRepository.Down,
         SessionRepository.Fake, PasswordHasher.Fake, TokenGenerator.Random
     } {
-        match (try sign_up(SignUpInput { email: "ada@example.com", name: "Ada", password: "correct horse" })) {
+        match (try seed_author(SeedAuthorInput { email: "ada@example.com", name: "Ada", password: "correct horse" })) {
             .Err(.Internal { detail }) => { assert detail == "down" },
             _ => assert false,
         }
+    }
+}
+
+test "a seed that was cut off after the user is finished by the next one" {
+    provide { std.sys.Clock.Test, std.sys.Random.Live, std.Log.Null, Auth.Fake } {
+        let _ = UserDirectory.register("ada@example.com", "Ada")?
+        assert seed_author(SeedAuthorInput { email: "ada@example.com", name: "Ada", password: "correct horse" })? is .Added
+        assert (try sign_in(SignInInput { email: "ada@example.com", password: "correct horse" })) is .Ok(_)
+        assert seed_author(SeedAuthorInput { email: "ada@example.com", name: "Ada", password: "correct horse" })? is .Unchanged
+    }
+}
+
+priv layer PasswordHasher.Down: PasswordHasher {
+    fn hash(_password: Password) -> PasswordHash fails { AuthError } { fail AuthError.Internal { detail: "hashed" } }
+    fn matches(_password: Password, _hash: PasswordHash) -> bool fails { AuthError } { false }
+}
+
+test "an unknown email costs a hash too, so timing doesn't tell it apart" {
+    provide {
+        std.sys.Clock.Test, std.sys.Random.Live, std.Log.Null, UserDirectory.Fake, AccountRepository.Fake,
+        SessionRepository.Fake, PasswordHasher.Down, TokenGenerator.Random
+    } {
+        // Only a hasher that was asked can fail.
+        assert (try sign_in(SignInInput { email: "bob@example.com", password: "correct horse" })) is .Err(AuthError.Internal { .. })
     }
 }

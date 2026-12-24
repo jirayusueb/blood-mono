@@ -5,3 +5,8 @@ test "tags are lowercase, different, sorted and at most ten" {
     assert (try Tags.of(["ok", " "])) is .Err(BlogError.BadTags)
     assert (try Tags.of(["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"])) is .Err(BlogError.BadTags)
 }
+
+test "a tag has at most 40 characters" {
+    assert (try Tag.of("ก".repeat(40))) is .Ok(_)
+    assert (try Tag.of("ก".repeat(41))) is .Err(BlogError.BadTags)
+}

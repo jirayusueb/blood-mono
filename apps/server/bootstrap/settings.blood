@@ -33,6 +33,19 @@ pub fn session_cookie() -> blog_backend.auth.SessionCookie needs { std.sys.Env }
     blog_backend.auth.SessionCookie.of(std.sys.Env.var("AUTH_COOKIE_DOMAIN"), secure, same_site)?
 }
 
+/// The blog's one account, made at the start when its email is new: `AUTHOR_EMAIL`, `AUTHOR_PASSWORD` and
+/// `AUTHOR_NAME`. `None` when there is no `AUTHOR_EMAIL`. A missing password only matters when there is no
+/// account yet, so `seed_author` decides on it.
+pub fn author() -> Option<blog_backend.auth.SeedAuthorInput> needs { std.sys.Env } fails { BadSetting } {
+    let email = std.sys.Env.var("AUTHOR_EMAIL") ?? ""
+    if email.is_empty() { return .None }
+    .Some(blog_backend.auth.SeedAuthorInput {
+        email,
+        name: std.sys.Env.var("AUTHOR_NAME") ?? fail BadSetting { name: "AUTHOR_NAME", expected: "the author's name" },
+        password: std.sys.Env.var("AUTHOR_PASSWORD") ?? "",
+    })
+}
+
 /// The log on stderr: `LOG_LEVEL` (default `info`) and `LOG_FORMAT` (default `auto`: colored in a
 /// terminal, plain otherwise; `json` for a log collector).
 pub fn log_config() -> log.Stderr.Config needs { std.sys.Env } fails { BadSetting } {

@@ -1,5 +1,7 @@
 namespace blog_backend.blog
 
+priv const TRIES: u64 = 3
+
 /// Someone else's post is `Missing` too, so nobody can probe for drafts.
 priv fn load_own_post(input: OwnPostInput) -> Post needs { PostRepository } fails { BlogError } {
     let post = PostRepository.find(input.id)? ?? fail .Missing
@@ -7,7 +9,16 @@ priv fn load_own_post(input: OwnPostInput) -> Post needs { PostRepository } fail
     post
 }
 
-priv fn save_own_post(post: Post) -> OwnPostOutput needs { PostRepository } fails { BlogError } {
-    if !PostRepository.replace(post)? { fail .Missing }
-    OwnPostOutput.of(post)
+/// When another request changes the post meanwhile, `change` runs again on the newer one, so its rules are
+/// checked against what is really stored.
+priv fn change_own_post(input: OwnPostInput, change: |Post| -> Post from { change } fails E) -> OwnPostOutput
+    needs { PostRepository }
+    fails { BlogError, E }
+{
+    for _ in 0..TRIES {
+        let old = load_own_post(input)?
+        let new = change(old)?
+        if PostRepository.replace(old, new)? { return OwnPostOutput.of(new) }
+    }
+    fail .Internal { detail: "post ${input.id} kept changing" }
 }

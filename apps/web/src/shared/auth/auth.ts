@@ -9,8 +9,6 @@ export const User = Schema.Struct({
 })
 export type User = typeof User.Type
 
-// The answer also holds the session token. The browser already keeps it in an HttpOnly cookie, out
-// of reach of scripts, so it is left out here on purpose.
 const SignedIn = Schema.Struct({ user: User })
 
 type Password = Redacted.Redacted<string>
@@ -20,11 +18,6 @@ export class Auth extends Context.Service<
   {
     readonly currentUser: Effect.Effect<User | null, ApiError>
     signIn(input: { readonly email: string; readonly password: Password }): Effect.Effect<void, ApiError>
-    signUp(input: {
-      readonly email: string
-      readonly name: string
-      readonly password: Password
-    }): Effect.Effect<void, ApiError>
     readonly signOut: Effect.Effect<void, ApiError>
   }
 >()('shared/Auth') {
@@ -44,10 +37,7 @@ export class Auth extends Context.Service<
           Effect.map((session) => session?.user ?? null),
           orApiError,
         ),
-        signIn: ({ email, password }) =>
-          post('/auth/sign-in/email', { email, password: Redacted.value(password) }),
-        signUp: ({ email, name, password }) =>
-          post('/auth/sign-up/email', { email, name, password: Redacted.value(password) }),
+        signIn: ({ email, password }) => post('/auth/sign-in/email', { email, password: Redacted.value(password) }),
         signOut: post('/auth/sign-out'),
       })
     }),

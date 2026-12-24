@@ -4,3 +4,8 @@ test "a display name is trimmed and never blank" {
     assert DisplayName.of(" Ada ")?.value() == "Ada"
     assert (try DisplayName.of("  ")) is .Err(UserError.BadName)
 }
+
+test "a display name has at most 200 bytes" {
+    assert (try DisplayName.of("x".repeat(200))) is .Ok(_)
+    assert (try DisplayName.of("x".repeat(201))) is .Err(UserError.BadName)
+}

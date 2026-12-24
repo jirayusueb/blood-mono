@@ -1,0 +1,8 @@
+namespace blog_backend.blog
+
+test "a title is trimmed, never blank, and has at most 200 characters" {
+    assert Title.of("  Hello ")?.value() == "Hello"
+    assert (try Title.of("  ")) is .Err(BlogError.BadTitle)
+    assert (try Title.of("ก".repeat(200))) is .Ok(_)
+    assert (try Title.of("ก".repeat(201))) is .Err(BlogError.BadTitle)
+}

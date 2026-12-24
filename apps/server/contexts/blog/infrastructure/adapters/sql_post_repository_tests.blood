@@ -13,13 +13,11 @@ test "posts round-trip with their tags and state" {
             let made = PostRepository.add(new_post(1, "one", ["b", "a"])?)?
             assert PostRepository.find(made.id())? == .Some(made.clone())
             let live = made.revise(made.title(), made.content(), Tags.of(["c"])?, std.time.Timestamp { ns: 2 })?.publish(std.time.Timestamp { ns: 3 })?
-            assert PostRepository.replace(live)?
+            assert PostRepository.replace(made, live)?
             assert PostRepository.find_by_slug(live.slug())? == .Some(live.clone())
             let away = live.archive()?
-            assert PostRepository.replace(away)?
+            assert PostRepository.replace(live, away)?
             assert PostRepository.find(made.id())? == .Some(away)
-            assert PostRepository.remove(made.id())? && !PostRepository.remove(made.id())?
-            assert !PostRepository.replace(live)?
         }
     }
 }
@@ -30,7 +28,7 @@ test "a taken slug is refused and leaves nothing behind" {
             let _ = PostRepository.add(new_post(1, "same", ["a"])?)?
             assert (try PostRepository.add(new_post(2, "same", ["a"])?)) is .Err(BlogError.SlugTaken)
             let two = PostRepository.add(new_post(2, "two", [])?)?
-            assert (try PostRepository.replace(two.change_slug(Slug.of("same")?, two.updated_at())?)) is .Err(BlogError.SlugTaken)
+            assert (try PostRepository.replace(two, two.change_slug(Slug.of("same")?, two.updated_at())?)) is .Err(BlogError.SlugTaken)
             assert PostRepository.find_by_author(two.author(), blog_backend.shared.kernel.PageRequest.of(.None))?.items == [two]
         }
     }
@@ -47,14 +45,14 @@ test "public posts come newest first, by tag, and page on past newer ones" {
             for n in 1..=4 {
                 let post = PostRepository.add(new_post(1, "post ${n}", if n == 2 { ["even"] } else { ["odd"] })?)?
                 let at = if n == 3 { 2i64 } else { n.to_i64() }
-                let _ = PostRepository.replace(post.publish(std.time.Timestamp { ns: at })?)?
+                let _ = PostRepository.replace(post, post.publish(std.time.Timestamp { ns: at })?)?
             }
             let _ = PostRepository.add(new_post(1, "draft", ["odd"])?)?
             let first = PostRepository.find_published(.None, two_after(.None))?
             assert slugs(first) == ["post-4", "post-3"]
 
             let late = PostRepository.add(new_post(1, "late", [])?)?
-            let _ = PostRepository.replace(late.publish(std.time.Timestamp { ns: 9 })?)?
+            let _ = PostRepository.replace(late, late.publish(std.time.Timestamp { ns: 9 })?)?
             let second = PostRepository.find_published(.None, two_after(first.next))?
             assert slugs(second) == ["post-2", "post-1"] && second.next is .None
 
@@ -85,7 +83,7 @@ test "posts of one moment page without a gap or a repeat, and leave their tag wh
             let same = std.time.Timestamp { ns: 7 }
             for n in 1..=5 {
                 let post = PostRepository.add(new_post(1, "post ${n}", ["x"])?)?
-                let _ = PostRepository.replace(post.publish(same)?)?
+                let _ = PostRepository.replace(post, post.publish(same)?)?
             }
             for tag in [Option<Tag>.None, Option<Tag>.Some(Tag.of("x")?)] {
                 let seen: Vec<str> = []
@@ -98,8 +96,46 @@ test "posts of one moment page without a gap or a repeat, and leave their tag wh
                 assert seen == ["post-5", "post-4", "post-3", "post-2", "post-1"] && after is .None
             }
             let .Some(last) = PostRepository.find(5)? else { assert false; return }
-            assert PostRepository.replace(last.archive()?)?
+            assert PostRepository.replace(last, last.archive()?)?
             assert slugs(PostRepository.find_published(.Some(Tag.of("x")?), two_after(.None))?) == ["post-4", "post-3"]
+        }
+    }
+}
+
+test "a post that changed since it was read is neither overwritten nor deleted" {
+    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()) } {
+        provide { PostRepository.Sql } {
+            let draft = PostRepository.add(new_post(1, "one", ["a"])?)?
+            let live = draft.publish(std.time.Timestamp { ns: 3 })?
+            assert PostRepository.replace(draft, live)?
+            let stale = draft.revise(draft.title(), Markdown.of("stale")?, Tags.of(["b"])?, std.time.Timestamp { ns: 4 })?
+            assert !PostRepository.replace(draft, stale)?
+            assert !PostRepository.remove_draft(draft.id())?
+            assert PostRepository.find(draft.id())? == .Some(live)
+        }
+    }
+}
+
+test "a draft edited since it was read is not overwritten" {
+    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()) } {
+        provide { PostRepository.Sql } {
+            let draft = PostRepository.add(new_post(1, "one", ["a"])?)?
+            let edited = draft.revise(draft.title(), Markdown.of("newer")?, draft.tags(), std.time.Timestamp { ns: 2 })?
+            assert PostRepository.replace(draft, edited)?
+            assert !PostRepository.replace(draft, draft.publish(std.time.Timestamp { ns: 3 })?)?
+            assert PostRepository.find(draft.id())? == .Some(edited)
+        }
+    }
+}
+
+test "deleting a draft frees its slug, once" {
+    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()) } {
+        provide { PostRepository.Sql } {
+            let draft = PostRepository.add(new_post(1, "one", ["a"])?)?
+            assert PostRepository.remove_draft(draft.id())? && !PostRepository.remove_draft(draft.id())?
+            assert !PostRepository.replace(draft, draft)?
+            assert sql"SELECT COUNT(*) FROM post_tags".scalar<i64>()? == 0
+            let _ = PostRepository.add(new_post(1, "one", [])?)?
         }
     }
 }

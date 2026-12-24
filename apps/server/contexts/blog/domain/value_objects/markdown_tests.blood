@@ -1,0 +1,6 @@
+namespace blog_backend.blog
+
+test "content has at most 200,000 bytes" {
+    assert (try Markdown.of("x".repeat(200000))) is .Ok(_)
+    assert (try Markdown.of("x".repeat(200001))) is .Err(BlogError.BadContent)
+}

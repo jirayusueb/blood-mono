@@ -4,24 +4,16 @@ namespace blog_backend.auth
 /// are warnings.
 priv fn logged_answer(operation: str, e: AuthError) -> http.Answered needs { std.Log } {
     match e {
-        .Internal { detail } | .BadCookieSettings { detail } =>
-            std.Log.log(.Error, "auth", "operation failed", [.Str("operation", operation), .Str("cause", detail)]),
         .InvalidCredentials => std.Log.log(.Warn, "auth", "refused credentials", [.Str("operation", operation)]),
-        .BadPassword | .BadEmail | .BadName | .EmailTaken => {
-            let reason = "$e"
-            std.Log.log(.Debug, "auth", "refused input", [.Str("operation", operation), .Str("reason", reason)])
+        _ => {
+            let cause = "$e"
+            std.Log.log(.Error, "auth", "operation failed", [.Str("operation", operation), .Str("cause", cause)])
         },
     }
     http.Answered { answer: http.Response.problem(e.clone()) }
 }
 
 pub layer Auth.Logged: Auth needs { Auth, std.Log } {
-    fn sign_up(request: SignUpRequest) -> http.With<SignedInResponse> fails { AuthError, http.Answered } {
-        Auth.sign_up(request) catch {
-            http.Answered { answer } => fail http.Answered { answer },
-            e => fail logged_answer("sign_up", e),
-        }
-    }
     fn sign_in(request: SignInRequest) -> http.With<SignedInResponse> fails { AuthError, http.Answered } {
         Auth.sign_in(request) catch {
             http.Answered { answer } => fail http.Answered { answer },
