@@ -1,0 +1,6 @@
+namespace blog_backend.blog
+
+pub service AuthorDirectory {
+    /// `None` when the author is gone.
+    fn name_of(author: blog_backend.shared.kernel.UserId) -> Option<str> fails { BlogError }
+}

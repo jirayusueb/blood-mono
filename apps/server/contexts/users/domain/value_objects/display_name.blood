@@ -1,0 +1,14 @@
+namespace blog_backend.users
+
+priv const MAX_NAME_BYTES: u64 = 200
+
+@derive(Eq, Show)
+pub struct DisplayName { priv value: str }
+
+pub fn DisplayName.of(s: str) -> DisplayName fails { UserError } {
+    let value = s.trim().clone()
+    if value.is_empty() || value.len() > MAX_NAME_BYTES { fail .BadName }
+    DisplayName { value }
+}
+
+pub fn DisplayName.value(n: DisplayName) -> str { n.value.clone() }

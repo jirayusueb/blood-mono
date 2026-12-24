@@ -1,0 +1,12 @@
+namespace blog_backend.auth
+
+priv const TOKEN_BYTES: u64 = 32
+
+pub layer TokenGenerator.Random: TokenGenerator needs { std.sys.Random } {
+    fn generate() -> SessionToken fails { AuthError } {
+        let bytes = std.sys.Random.bytes(TOKEN_BYTES) catch {
+            e => fail .Internal { detail: "no random token: $e" },
+        }
+        SessionToken.of(std.enc.hex_str(bytes))
+    }
+}

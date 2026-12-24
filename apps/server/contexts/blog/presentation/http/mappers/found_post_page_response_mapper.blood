@@ -1,0 +1,8 @@
+namespace blog_backend.blog
+
+pub fn FoundPostPageResponse.of(output: FoundPostPageOutput) -> FoundPostPageResponse {
+    FoundPostPageResponse {
+        posts: [FoundPostResponse.of(post) for post in output.posts],
+        next_cursor: blog_backend.shared.kernel.next_cursor_text(output.next),
+    }
+}

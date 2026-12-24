@@ -1,0 +1,10 @@
+namespace blog_backend.blog
+
+test "a slug keeps the words of any script" {
+    assert Slug.of("  Hello, Big   World! ")?.value() == "hello-big-world"
+    assert Slug.of("เริ่มต้นกับ Blood ฉบับที่ 1")?.value() == "เริ่มต้นกับ-blood-ฉบับที่-1"
+    assert Slug.of("../../etc")?.value() == "etc"
+    assert Slug.of("hello-big-world")?.value() == "hello-big-world"
+    assert (try Slug.of(" -!- ")) is .Err(BlogError.BadSlug)
+    assert (try Slug.of("x".repeat(101))) is .Err(BlogError.BadSlug)
+}

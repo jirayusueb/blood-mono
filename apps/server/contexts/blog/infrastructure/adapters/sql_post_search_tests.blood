@@ -1,0 +1,90 @@
+namespace blog_backend.blog
+
+priv fn publish(title: str, tags: Vec<str>, content: str) -> Post needs { PostRepository } fails { BlogError } {
+    let made = PostRepository.add(NewPost {
+        author: blog_backend.shared.kernel.UserId.of(1), title: Title.of(title)?, slug: Slug.of(title)?,
+        content: Markdown.of(content)?, tags: Tags.of(tags)?, created_at: std.time.Timestamp { ns: 1 },
+    })?
+    let live = made.publish(std.time.Timestamp { ns: 2 })?
+    let _ = PostRepository.replace(live)?
+    live
+}
+
+priv fn titles(query: str) -> Vec<str> needs { PostSearch } fails { BlogError } {
+    let page = PostSearch.search(SearchQuery.of(query)?, blog_backend.shared.kernel.PageRequest.of(.None))?
+    [found.post.title().value() for found in page.items]
+}
+
+test "search finds Thai inside a run, words by their start, and only when every word is there" {
+    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()) } {
+        provide { PostRepository.Sql, PostSearch.Sql } {
+            let _ = publish("เริ่มต้นเขียนโปรแกรม", ["มือใหม่"], "ภาษาBloodใช้ง่าย และ **เร็ว** มาก")?
+            let _ = publish("Café notes", ["drinks"], "Programming with coffee")?
+            for query in ["เขียน", "โปรแกรม", "ม", "ใหม่", "ง่าย", "เร็ว", "blood", "เริ่มต้น ภาษา", "BLO ใช้"] {
+                assert titles(query)? == ["เริ่มต้นเขียนโปรแกรม"]
+            }
+            for query in ["cafe", "CAFÉ", "prog", "coffee drinks", "\"coffee\"", "coffee (with)", "with + coffee"] {
+                assert titles(query)? == ["Café notes"]
+            }
+            for query in ["เริม", "ต้นโปรแกรม", "gramming", "coffee tea", "coffee OR tea", "title:cafe", "strong", "coffee NOT tea"] {
+                assert titles(query)?.is_empty()
+            }
+        }
+    }
+}
+
+test "odd input is searched for or refused, never taken for FTS5's query language" {
+    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()) } {
+        provide { PostRepository.Sql, PostSearch.Sql } {
+            for query in ["a\"", "\"\"\"a", "a*", "*a", "NEAR(a b)", "-a", "^a", "a'; DROP TABLE posts", "{a}: b", "꙳a", "हिन्दी", "한국어", "🙂 a", "Ⅳ", "²", "ª"] {
+                let _ = titles(query)?
+            }
+            for query in ["", "  ", "\"", "* +", "🙂", std.text.repeat("a", 101)] {
+                assert (try SearchQuery.of(query)) is .Err(BlogError.BadSearch)
+            }
+        }
+    }
+}
+
+test "a title counts more than a tag, and a tag more than the text, across pages" {
+    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()) } {
+        provide { PostRepository.Sql, PostSearch.Sql } {
+            let _ = publish("Blood one", ["blood"], "blood")?
+            let _ = publish("Tagged one", ["blood"], "blood")?
+            let _ = publish("Text one", [], "blood")?
+            let _ = publish("Blood two", [], "x")?
+            let _ = publish("Tagged two", ["blood"], "x")?
+            let _ = publish("Text two", [], "about blood")?
+            let ordered = ["Blood two", "Blood one", "Tagged two", "Tagged one", "Text two", "Text one"]
+            assert titles("blood")? == ordered
+            for size in 1..=6 {
+                let seen: Vec<str> = []
+                let after: Option<blog_backend.shared.kernel.Cursor> = .None
+                for _ in 1..=6 {
+                    let page = PostSearch.search(SearchQuery.of("blood")?, blog_backend.shared.kernel.PageRequest { after, size })?
+                    for found in page.items { seen.push(found.post.title().value()) }
+                    after = page.next
+                    if after is .None { break }
+                }
+                assert seen == ordered && after is .None
+            }
+        }
+    }
+}
+
+test "only public posts are found, as they were last saved" {
+    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()) } {
+        provide { PostRepository.Sql, PostSearch.Sql } {
+            let post = publish("Old name", [], "text")?
+            let renamed = post.revise(Title.of("New name")?, post.content(), post.tags(), std.time.Timestamp { ns: 3 })?
+            assert PostRepository.replace(renamed)?
+            assert titles("old")?.is_empty() && titles("new")? == ["New name"]
+            assert PostRepository.replace(renamed.archive()?)?
+            assert titles("new")?.is_empty()
+            assert PostRepository.replace(renamed)?
+            assert titles("new")? == ["New name"]
+            assert PostRepository.remove(post.id())?
+            assert titles("new")?.is_empty()
+        }
+    }
+}

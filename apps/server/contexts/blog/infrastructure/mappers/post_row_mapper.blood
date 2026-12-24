@@ -1,0 +1,57 @@
+namespace blog_backend.blog
+
+@derive(sql.Row)
+pub struct PostRow {
+    pub id: i64,
+    pub author_id: i64,
+    pub title: str,
+    pub slug: str,
+    pub content: str,
+    pub status: str,
+    pub published_at: Option<i64>,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+@derive(sql.Row)
+pub struct PostTagRow { pub tag: str }
+
+@derive(sql.Row, Copy)
+pub struct TaggedPostRow { pub post_id: i64 }
+
+@derive(sql.Row, Copy)
+pub struct FoundPostRow { pub rowid: i64 }
+
+/// A row the domain would refuse means the store is damaged, so every refusal becomes `Internal`.
+pub fn PostRow.to_post(row: PostRow, tags: Vec<PostTagRow>) -> Post fails { BlogError } {
+    try {
+        let new = NewPost {
+            author: blog_backend.shared.kernel.UserId.of(row.author_id.to_u64()),
+            title: Title.of(row.title)?,
+            slug: Slug.of(row.slug)?,
+            content: Markdown.of(row.content)?,
+            tags: Tags.of([tag.tag.clone() for tag in tags])?,
+            created_at: std.time.Timestamp { ns: row.created_at },
+        }
+        Post.restore(row.id.to_u64(), new, row.to_status()?, std.time.Timestamp { ns: row.updated_at })
+    } catch {
+        e => fail .Internal { detail: "post ${row.id} is malformed: $e" },
+    }
+}
+
+priv fn PostRow.to_status(row: PostRow) -> PostStatus fails { BlogError } {
+    match (row.status, row.published_at) {
+        ("draft", .None) => .Draft,
+        ("published", .Some(ns)) => .Published { at: std.time.Timestamp { ns } },
+        ("archived", .Some(ns)) => .Archived { at: std.time.Timestamp { ns } },
+        _ => fail .Internal { detail: "status and publication date disagree" },
+    }
+}
+
+pub fn PostStatus.to_column(status: PostStatus) -> str {
+    match status {
+        .Draft => "draft",
+        .Published { .. } => "published",
+        .Archived { .. } => "archived",
+    }
+}

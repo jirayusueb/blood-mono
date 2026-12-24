@@ -1,0 +1,6 @@
+namespace blog_backend.auth
+
+/// `Auth.Http` stays out because it takes the cookie settings; `main.blood` provides it.
+pub bundle Auth.Live = {
+    UserDirectory.Users, AccountRepository.Sql, SessionRepository.Sql, PasswordHasher.Argon2, TokenGenerator.Random
+}

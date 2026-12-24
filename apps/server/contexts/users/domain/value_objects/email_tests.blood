@@ -1,0 +1,12 @@
+namespace blog_backend.users
+
+test "an email is trimmed and lowercased" {
+    assert Email.of("  Ada@Example.COM ")?.value() == "ada@example.com"
+    assert Email.of("ada@example.com")? == Email.of("ADA@example.com")?
+}
+
+test "text that is not an email is refused" {
+    for bad in ["", "ada", "ada@", "@example.com", "ada@example", "a@b@example.com", "a da@example.com", "ada@.com", "ada@example.", "a\n@example.com"] {
+        assert (try Email.of(bad)) is .Err(UserError.BadEmail)
+    }
+}

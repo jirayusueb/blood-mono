@@ -1,0 +1,12 @@
+namespace blog_backend.blog
+
+/// A `PostSummaryResponse` with `excerpt`, which is plain text, not HTML.
+@derive(std.Json)
+pub struct FoundPostResponse {
+    pub title: str,
+    pub slug: str,
+    pub tags: Vec<str>,
+    pub author_name: str,
+    pub published_at: str,
+    pub excerpt: str,
+}

@@ -1,0 +1,24 @@
+namespace blog_backend.users
+
+/// The longest address SMTP can deliver to (RFC 5321).
+priv const MAX_EMAIL_BYTES: u64 = 254
+
+/// Trimmed and lowercased, so that one address always compares equal to itself. The check is
+/// deliberately loose, `local@domain.tld`: only a delivered message proves the rest.
+@derive(Eq, Show)
+pub struct Email { priv value: str }
+
+pub fn Email.of(s: str) -> Email fails { UserError } {
+    let value = std.text.ascii_lower_str(s.trim())
+    if value.len() > MAX_EMAIL_BYTES { fail .BadEmail }
+    let bytes: [u8] = value
+    for b in bytes { if b <= 32 || b == 127 { fail .BadEmail } }
+    let parts = value.split("@")
+    if parts.len() != 2 || parts[0].is_empty() { fail .BadEmail }
+    let labels = parts[1].split(".")
+    if labels.len() < 2 { fail .BadEmail }
+    for label in labels { if label.is_empty() { fail .BadEmail } }
+    Email { value }
+}
+
+pub fn Email.value(e: Email) -> str { e.value.clone() }

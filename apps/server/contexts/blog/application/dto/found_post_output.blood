@@ -1,0 +1,4 @@
+namespace blog_backend.blog
+
+@derive(Eq, Show)
+pub struct FoundPostOutput { pub summary: PostSummaryOutput, pub excerpt: str }

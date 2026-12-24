@@ -1,0 +1,10 @@
+namespace blog_backend.blog
+
+pub struct UpdatePostInput {
+    pub id: u64,
+    pub author: blog_backend.shared.kernel.UserId,
+    pub title: str,
+    pub slug: str,
+    pub content: str,
+    pub tags: Vec<str>,
+}

@@ -1,0 +1,23 @@
+namespace blog_backend.blog
+
+priv fn excerpt(text: str, query: str) -> str fails { BlogError } { search_excerpt(text, SearchQuery.of(query)?) }
+
+test "an excerpt shows the words around the first match" {
+    let long = "${std.text.repeat("before ", 40)}The Needle is here ${std.text.repeat("after ", 60)}"
+    let found = excerpt(long, "needle")?
+    assert found.starts_with("…before ") && found.contains("The Needle is here") && found.ends_with(" after…")
+    assert char_count(found) <= EXCERPT_CHARS + 2
+    assert excerpt("restart, then\n\nstart", "start")? == "restart, then start"
+    assert excerpt("nothing like it", "tag")? == "nothing like it"
+    assert excerpt("", "tag")? == ""
+}
+
+test "an excerpt of Thai never starts on a mark" {
+    let found = excerpt("${std.text.repeat("ที่นี่", 60)}ค้นหา${std.text.repeat("ที่นี่", 60)}", "ค้นหา")?
+    assert found.contains("ค้นหา")
+    let at: u64 = 0
+    for c in found.chars() {
+        if at == 1 { assert !is_thai_mark(c) }
+        at = at + 1
+    }
+}

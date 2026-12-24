@@ -1,0 +1,33 @@
+namespace blog_backend.auth
+
+pub layer UserDirectory.Users: UserDirectory needs { blog_backend.users.UserRepository } {
+
+    fn register(email: str, name: str) -> AuthUser fails { AuthError } {
+        let input = blog_backend.users.RegisterUserInput { email: email.clone(), name: name.clone() }
+        let user = blog_backend.users.register_user(input) catch { e => fail AuthError.of_users(e) }
+        AuthUser.of_user(user)
+    }
+
+    fn find_by_email(email: str) -> Option<AuthUser> fails { AuthError } {
+        let found = blog_backend.users.find_user_by_email(email) catch {
+            blog_backend.users.UserError.BadEmail => return .None,
+            e => fail AuthError.of_users(e),
+        }
+        match found {
+            .Some(user) => .Some(AuthUser.of_user(user)),
+            .None => .None,
+        }
+    }
+
+    fn find(id: blog_backend.shared.kernel.UserId) -> Option<AuthUser> fails { AuthError } {
+        let user = blog_backend.users.get_user(id) catch {
+            blog_backend.users.UserError.Missing(_) => return .None,
+            e => fail AuthError.of_users(e),
+        }
+        .Some(AuthUser.of_user(user))
+    }
+
+    fn unregister(id: blog_backend.shared.kernel.UserId) fails { AuthError } {
+        blog_backend.users.remove_user(id) catch { e => fail AuthError.of_users(e) }
+    }
+}

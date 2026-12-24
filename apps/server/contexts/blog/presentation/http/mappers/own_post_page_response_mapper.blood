@@ -1,0 +1,8 @@
+namespace blog_backend.blog
+
+pub fn OwnPostPageResponse.of(output: OwnPostPageOutput) -> OwnPostPageResponse {
+    OwnPostPageResponse {
+        posts: [OwnPostResponse.of(post) for post in output.posts],
+        next_cursor: blog_backend.shared.kernel.next_cursor_text(output.next),
+    }
+}

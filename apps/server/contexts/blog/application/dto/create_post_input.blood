@@ -1,0 +1,10 @@
+namespace blog_backend.blog
+
+/// Without a `slug`, the title makes one.
+pub struct CreatePostInput {
+    pub author: blog_backend.shared.kernel.UserId,
+    pub title: str,
+    pub slug: Option<str>,
+    pub content: str,
+    pub tags: Vec<str>,
+}

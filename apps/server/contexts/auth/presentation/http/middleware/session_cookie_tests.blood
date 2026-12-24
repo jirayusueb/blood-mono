@@ -1,0 +1,14 @@
+namespace blog_backend.auth
+
+test "the session cookie carries its settings" {
+    let plain = SessionCookie.of(.None, true, http.SameSite.Lax)?
+    assert plain.issue("abc")? == "session_token=abc; Path=/; Max-Age=604800; SameSite=Lax; Secure; HttpOnly"
+    let shared = SessionCookie.of(.Some("example.com"), true, http.SameSite.None)?
+    assert shared.clear()? == "session_token=; Path=/; Max-Age=0; SameSite=None; Secure; HttpOnly; Domain=example.com"
+}
+
+test "cookie settings browsers would drop or misread are refused" {
+    assert (try SessionCookie.of(.None, false, http.SameSite.None)) is .Err(AuthError.BadCookieSettings { .. })
+    assert (try SessionCookie.of(.Some("example.com; Path=/x"), true, http.SameSite.Lax)) is .Err(AuthError.BadCookieSettings { .. })
+    assert (try SessionCookie.of(.Some(""), true, http.SameSite.Lax)) is .Err(AuthError.BadCookieSettings { .. })
+}

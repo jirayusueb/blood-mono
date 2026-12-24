@@ -1,0 +1,90 @@
+/// How `post_search` spells text. FTS5 finds words by the gaps between them, and Thai, Lao, Khmer, Burmese,
+/// Chinese and Japanese leave none. Runs of those scripts are therefore cut into overlapping pairs of
+/// characters, so that a phrase of pairs finds the run anywhere. A pair is written in hexadecimal,
+/// because FTS5 would split a word at Thai's vowel and tone marks.
+namespace blog_backend.blog
+
+priv fn is_unspaced(c: std.text.Char) -> bool {
+    (c >= 0x0E00 && c <= 0x0EFF) || (c >= 0x1000 && c <= 0x109F) || (c >= 0x1780 && c <= 0x17FF) ||
+        (c >= 0x3040 && c <= 0x30FF) || (c >= 0x3400 && c <= 0x4DBF) || (c >= 0x4E00 && c <= 0x9FFF) ||
+        (c >= 0xF900 && c <= 0xFAFF) || (c >= 0x20000 && c <= 0x3FFFF)
+}
+
+/// The words of `text` in lower case, with every unspaced run a word of its own.
+priv fn search_words(text: str) -> Vec<str> {
+    let words: Vec<str> = []
+    let word: str = ""
+    let unspaced = false
+    for c in std.text.lower(text).chars() {
+        let blank = std.text.is_whitespace(c)
+        if !word.is_empty() && (blank || is_unspaced(c) != unspaced) {
+            words.push(word)
+            word = ""
+        }
+        if blank { continue }
+        unspaced = is_unspaced(c)
+        std.text.push_char(mut word, c)
+    }
+    if !word.is_empty() { words.push(word) }
+    words
+}
+
+/// The pairs of an unspaced word. The last character also stands alone, so that searching for one
+/// character finds it at the end of a run too.
+priv fn pairs(word: str) -> Vec<str> {
+    let found: Vec<str> = []
+    let before = ""
+    for c in word.chars() {
+        let code = "x"
+        code.push_hex_u64(c.to_u64(), 5)
+        if !before.is_empty() { found.push("${before}${code}") }
+        before = code
+    }
+    if !before.is_empty() { found.push(before) }
+    found
+}
+
+priv fn starts_unspaced(word: str) -> bool {
+    for c in word.chars() { return is_unspaced(c) }
+    false
+}
+
+priv fn search_text(text: str) -> str {
+    let spelled: Vec<str> = []
+    for word in search_words(text) {
+        if starts_unspaced(word) {
+            for pair in pairs(word) { spelled.push(pair.clone()) }
+        } else {
+            spelled.push(word.clone())
+        }
+    }
+    std.text.join(spelled, " ")
+}
+
+/// Every word must be there; a spaced one may be only the start of a longer one. A single letter is not:
+/// it starts so many words that FTS5 runs out of the memory it allows itself. Quotes keep FTS5 from
+/// reading what people type as its query language.
+priv fn match_expression(query: SearchQuery) -> str {
+    let terms: Vec<str> = []
+    for word in search_words(query.value()) {
+        if !starts_unspaced(word) {
+            let start = if letter_count(word) > 1 { "*" } else { "" }
+            terms.push("\"${word.replace("\"", " ")}\"${start}")
+            continue
+        }
+        let phrase = pairs(word)
+        if phrase.len() == 1 {
+            terms.push("\"${phrase[0]}\"*")
+        } else {
+            phrase.truncate(phrase.len() - 1)
+            terms.push("\"${std.text.join(phrase, " ")}\"")
+        }
+    }
+    std.text.join(terms, " ")
+}
+
+priv fn letter_count(word: str) -> u64 {
+    let n: u64 = 0
+    for c in word.chars() { if std.text.is_alphanumeric(c) { n = n + 1 } }
+    n
+}

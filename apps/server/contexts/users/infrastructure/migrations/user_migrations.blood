@@ -1,0 +1,15 @@
+namespace blog_backend.users
+
+/// Every migration, oldest first. Never edit one that has shipped: append another. Versions are
+/// shared by every context, so take the next free number (see `bootstrap/database/migrations.blood`).
+///
+/// `AUTOINCREMENT` keeps a removed user's id from being handed to someone else.
+pub fn user_migrations() -> Vec<sql.Migration> {
+    [
+        sql.Migration {
+            version: 2,
+            name: "create_users",
+            up: "CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL)",
+        },
+    ]
+}

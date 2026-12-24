@@ -1,0 +1,13 @@
+namespace blog_backend.blog
+
+/// Someone else's post is `Missing` too, so nobody can probe for drafts.
+priv fn load_own_post(input: OwnPostInput) -> Post needs { PostRepository } fails { BlogError } {
+    let post = PostRepository.find(input.id)? ?? fail .Missing
+    if !post.is_by(input.author) { fail .Missing }
+    post
+}
+
+priv fn save_own_post(post: Post) -> OwnPostOutput needs { PostRepository } fails { BlogError } {
+    if !PostRepository.replace(post)? { fail .Missing }
+    OwnPostOutput.of(post)
+}

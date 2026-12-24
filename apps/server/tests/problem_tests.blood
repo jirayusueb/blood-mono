@@ -1,0 +1,50 @@
+namespace blog_backend
+
+priv const POST: str = "{\"title\":\"Same\",\"content\":\"\",\"tags\":[]}"
+
+/// Without a `name` the problem has no type at all.
+priv fn is_problem(answer: http.TestRes, status: u16, name: str) -> bool fails { std.json.Bad, std.Malformed } {
+    let problem = std.json.decode<http.ProblemDetails>(answer.body_text()?)?
+    let kind = if name.is_empty() { "" } else { "urn:problem-type:$name" }
+    answer.status == status && answer.header("Content-Type") == .Some("application/problem+json")
+        && problem.status == .Some(status) && problem.kind == kind && !problem.title.is_empty()
+}
+
+test "every error answer is a problem, and one that is ours names itself" {
+    let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
+    provide { std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null, sql.sqlite.MemoryWith(migrations: all_migrations()) } {
+        provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie) } {
+            provide { blog_backend.blog.Blog.Logged, blog_backend.auth.Auth.Logged } {
+                provide { Api.Mounts, Api.App } {
+                    provide { ProblemAnswers } {
+                        provide { WebEdge([WEB]), http.Exchange.FromApp } {
+                            let server = http.TestServer.new()?
+                            let ada = sign_up(server, "ada@example.com", "Ada")?
+                            let short = "{\"email\":\"bob@example.com\",\"name\":\"Bob\",\"password\":\"short\"}"
+                            assert is_problem(server.call(http.TestReq.post("/v1/auth/sign-up/email").body_json(short)), 400, "bad-password")?
+                            assert is_problem(server.call(http.TestReq.post("/v1/auth/sign-up/email").body_json(ADA)), 409, "email-taken")?
+                            assert is_problem(server.get("/v1/blog/me/posts"), 401, "signed-out")?
+                            assert is_problem(server.get("/v1/blog/posts?cursor=nonsense"), 400, "bad-cursor")?
+                            assert is_problem(server.get("/v1/blog/posts/none"), 404, "post-missing")?
+
+                            assert server.call(http.TestReq.post("/v1/blog/posts").header("Cookie", ada).body_json(POST)).status == 201
+                            assert is_problem(server.call(http.TestReq.post("/v1/blog/posts").header("Cookie", ada).body_json(POST)), 409, "slug-taken")?
+                            assert is_problem(server.call(http.TestReq.post("/v1/blog/posts/1/publish").header("Cookie", ada)), 400, "empty-content")?
+                            assert is_problem(server.call(http.TestReq.post("/v1/blog/posts/1/archive").header("Cookie", ada)), 409, "not-published")?
+
+                            // These never reach a context.
+                            assert is_problem(server.call(http.TestReq.delete("/v1/blog/posts").header("Origin", "https://evil.example")), 403, "unknown-origin")?
+                            assert is_problem(server.get("/nowhere"), 404, "")?
+                            let wrong = server.call(http.TestReq.delete("/v1/blog/posts"))
+                            assert is_problem(wrong, 405, "")? && wrong.has_header("Allow")
+
+                            sql.exec_script("DROP TABLE post_tags; DROP TABLE posts")?
+                            let broken = server.get("/v1/blog/posts")
+                            assert is_problem(broken, 500, "")? && !broken.body_text()?.contains("sql")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,59 @@
+/// Ranks by where the words are, since Blood's FTS5 has no `bm25`. The score is the cursor's sort key.
+namespace blog_backend.blog
+
+priv const IN_TITLE: i64 = 3
+priv const IN_TAGS: i64 = 2
+priv const ANYWHERE: i64 = 1
+
+priv fn found_in(tx: sql.Tx, score: i64, expression: str, below: i64, count: i64) -> Vec<FoundPostRow> needs { sql.Db } fails { sql.Error } {
+    match score {
+        IN_TITLE => tx.query_as<FoundPostRow>(sql"SELECT rowid FROM post_search WHERE title MATCH $expression AND rowid < $below ORDER BY rowid DESC LIMIT $count")?,
+        IN_TAGS => tx.query_as<FoundPostRow>(sql"SELECT rowid FROM post_search WHERE tags MATCH $expression AND rowid < $below ORDER BY rowid DESC LIMIT $count")?,
+        _ => tx.query_as<FoundPostRow>(sql"SELECT rowid FROM post_search WHERE post_search MATCH $expression AND rowid < $below ORDER BY rowid DESC LIMIT $count")?,
+    }
+}
+
+/// The best matches after the cursor, one score at a time. A post counts once, at its best score.
+priv fn ranked(tx: sql.Tx, expression: str, request: blog_backend.shared.kernel.PageRequest) -> Vec<(i64, i64)> needs { sql.Db } fails { sql.Error } {
+    let start = request.start()
+    let wanted = request.rows_to_read()
+    let found: Vec<(i64, i64)> = []
+    let better: Set<i64> = Set.new()
+    for score in [IN_TITLE, IN_TAGS, ANYWHERE] {
+        if found.len() == wanted { break }
+        if score <= start.sort_key {
+            let below = if score == start.sort_key { start.id.to_i64() } else { std.i64.MAX }
+            let enough = (wanted - found.len() + better.len()).to_i64()
+            for row in found_in(tx, score, expression, below, enough)? {
+                if found.len() < wanted && !better.contains(row.rowid) { found.push((score, row.rowid)) }
+            }
+        }
+        if score != ANYWHERE && found.len() < wanted {
+            for row in found_in(tx, score, expression, std.i64.MAX, std.i64.MAX)? { better.insert(row.rowid) }
+        }
+    }
+    found
+}
+
+pub layer PostSearch.Sql: PostSearch needs { sql.Db } {
+    fn search(query: SearchQuery, request: blog_backend.shared.kernel.PageRequest) -> blog_backend.shared.kernel.Page<PostMatch> fails { BlogError } {
+        let expression = match_expression(query)
+        let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<(i64, PostRow)> {
+            let rows: Vec<(i64, PostRow)> = []
+            for (score, id) in ranked(tx, expression, request)? {
+                rows.push((score, tx.query_one<PostRow>(sql"SELECT * FROM posts WHERE id = $id")?))
+            }
+            rows
+        }) catch { e => fail BlogError.of_sql(e) }
+        let scored: Vec<(i64, PostMatch)> = []
+        for (score, row) in found {
+            let post = with_tags(row)?
+            let excerpt = search_excerpt(plain_text(post.content()), query)
+            scored.push((score, PostMatch { post, excerpt }))
+        }
+        let page = blog_backend.shared.kernel.Page.of<(i64, PostMatch)>(move scored, request, { scored_match =>
+            blog_backend.shared.kernel.Cursor { sort_key: scored_match.0, id: scored_match.1.post.id() }
+        })
+        blog_backend.shared.kernel.Page { items: [found.1.clone() for found in page.items], next: page.next }
+    }
+}

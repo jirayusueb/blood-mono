@@ -1,0 +1,61 @@
+/// Paths are named after Better Auth's, and relative to `/v1/auth`, where `api.blood` mounts them.
+namespace blog_backend.auth
+
+@derive(http.Api)
+pub service Auth {
+    @http.post(path: "/sign-up/email")
+    @http.body(request)
+    fn sign_up(request: SignUpRequest) -> http.With<SignedInResponse> fails { AuthError, http.Answered }
+
+    @http.post(path: "/sign-in/email")
+    @http.body(request)
+    fn sign_in(request: SignInRequest) -> http.With<SignedInResponse> fails { AuthError, http.Answered }
+
+    @http.post(path: "/sign-out")
+    @http.cookies(cookie_token: "session_token")
+    fn sign_out(cookie_token: Option<str>) -> http.With<()> fails { AuthError, http.Answered }
+
+    /// `null` when nobody is signed in. Asking keeps a session alive: the cookie comes back renewed once a day.
+    @http.get(path: "/get-session")
+    @http.cookies(cookie_token: "session_token")
+    fn get_session(cookie_token: Option<str>) -> http.With<Option<SignedInResponse>> fails { AuthError, http.Answered }
+}
+
+pub layer Auth.Http(move session_cookie: SessionCookie): Auth
+    needs { UserDirectory, AccountRepository, SessionRepository, PasswordHasher, TokenGenerator, std.sys.Clock, std.Log }
+{
+    fn sign_up(request: SignUpRequest) -> http.With<SignedInResponse> fails { AuthError } {
+        signed_in_answer(blog_backend.auth.sign_up(request.to_input())?, session_cookie)?
+    }
+
+    fn sign_in(request: SignInRequest) -> http.With<SignedInResponse> fails { AuthError } {
+        signed_in_answer(blog_backend.auth.sign_in(request.to_input())?, session_cookie)?
+    }
+
+    fn sign_out(cookie_token: Option<str>) -> http.With<()> fails { AuthError } {
+        if cookie_token is .Some(token) { blog_backend.auth.sign_out(token)? }
+        http.With.new(204, ()).with_header("Set-Cookie", session_cookie.clear()?)
+    }
+
+    fn get_session(cookie_token: Option<str>) -> http.With<Option<SignedInResponse>> fails { AuthError } {
+        let found: Option<RenewedSessionOutput> = match cookie_token {
+            .Some(token) => renew_session(token)?,
+            .None => .None,
+        }
+        let .Some(output) = found else {
+            return http.With.ok(Option<SignedInResponse>.None).with_header("Cache-Control", "no-store")
+        }
+        let answer = http.With.ok(Option<SignedInResponse>.Some(SignedInResponse.of(output.signed_in))).with_header("Cache-Control", "no-store")
+        if output.renewed {
+            return answer.with_header("Set-Cookie", session_cookie.issue(output.signed_in.token)?)
+        }
+        answer
+    }
+}
+
+priv fn signed_in_answer(output: SignedInOutput, session_cookie: SessionCookie) -> http.With<SignedInResponse> fails { AuthError } {
+    let set_cookie = session_cookie.issue(output.token)?
+    http.With.ok(SignedInResponse.of(output))
+        .with_header("Set-Cookie", set_cookie)
+        .with_header("Cache-Control", "no-store")
+}

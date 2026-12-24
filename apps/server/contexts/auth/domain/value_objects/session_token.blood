@@ -1,0 +1,14 @@
+namespace blog_backend.auth
+
+/// Only its fingerprint is stored, so a leaked database holds no usable sessions. No `Show`, so it
+/// can't end up in a log by accident.
+pub struct SessionToken { priv value: str }
+
+pub fn SessionToken.of(value: str) -> SessionToken { SessionToken { value: value.clone() } }
+
+pub fn SessionToken.expose(t: SessionToken) -> str { t.value.clone() }
+
+/// A plain SHA-256 is enough: a token is random, not guessable.
+pub fn SessionToken.fingerprint(t: SessionToken) -> str {
+    std.enc.hex_32(std.crypto.sha256(t.value))
+}

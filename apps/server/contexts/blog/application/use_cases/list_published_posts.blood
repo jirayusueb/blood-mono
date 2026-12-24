@@ -1,0 +1,13 @@
+namespace blog_backend.blog
+
+pub fn list_published_posts(input: ListPublishedPostsInput) -> PostPageOutput
+    needs { PostRepository, AuthorDirectory }
+    fails { BlogError }
+{
+    let tag: Option<Tag> = match input.tag {
+        .Some(name) => .Some(Tag.of(name)?),
+        .None => .None,
+    }
+    let page = PostRepository.find_published(tag, blog_backend.shared.kernel.PageRequest.of(input.after))?
+    PostPageOutput { posts: [summarize(post)? for post in page.items], next: page.next }
+}

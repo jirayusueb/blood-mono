@@ -1,0 +1,137 @@
+namespace blog_backend
+
+priv const WEB: str = "http://localhost:3000"
+priv const EMPTY: str = "{\"posts\":[],\"next_cursor\":null}"
+priv const ADA: str = "{\"email\":\"Ada@example.com\",\"name\":\"Ada\",\"password\":\"correct horse\"}"
+
+test "auth reaches users through the ACL, and the cookie signs the browser in" {
+    let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
+    provide { std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null, sql.sqlite.MemoryWith(migrations: all_migrations()) } {
+        provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App } {
+            provide { WebEdge([WEB]), http.Exchange.FromApp } {
+                let server = http.TestServer.new()?
+                let made = server.call(http.TestReq.post("/v1/auth/sign-up/email").header("Origin", WEB).body_json(ADA))
+                assert made.status == 200
+                assert made.header("Access-Control-Allow-Origin") == .Some(WEB)
+                assert made.header("Access-Control-Allow-Credentials") == .Some("true")
+                assert made.body_text()?.contains("\"email\":\"ada@example.com\"")
+                let .Some(line) = made.header("Set-Cookie") else { assert false; return }
+                let pair = std.text.split_once(line.to_owned(), ";")?.before
+
+                let again = server.call(http.TestReq.post("/v1/auth/sign-up/email").body_json(ADA))
+                assert again.status == 409
+                assert server.get("/v1/auth/get-session").body_text()? == "null"
+                let session = server.call(http.TestReq.get("/v1/auth/get-session").header("Cookie", pair))
+                assert session.status == 200 && session.body_text()?.contains("\"name\":\"Ada\"")
+
+                let out = server.call(http.TestReq.post("/v1/auth/sign-out").header("Cookie", pair))
+                assert out.status == 204
+                let after = server.call(http.TestReq.get("/v1/auth/get-session").header("Cookie", pair))
+                assert after.body_text()? == "null"
+                assert server.get("/v1/blog/posts").body_text()? == EMPTY
+            }
+        }
+    }
+}
+
+test "only known origins may change anything or read across origins" {
+    let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
+    provide { std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null, sql.sqlite.MemoryWith(migrations: all_migrations()) } {
+        provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App } {
+            provide { WebEdge([WEB]), http.Exchange.FromApp } {
+                let server = http.TestServer.new()?
+                let evil = server.call(http.TestReq.post("/v1/auth/sign-up/email").header("Origin", "https://evil.example").body_json(ADA))
+                assert evil.status == 403
+                assert server.get("/v1/blog/posts").body_text()? == EMPTY
+                let read = server.call(http.TestReq.get("/v1/blog/posts").header("Origin", "https://evil.example"))
+                assert !read.has_header("Access-Control-Allow-Origin")
+                let preflight = server.call(http.TestReq.options("/v1/blog/posts").header("Origin", WEB).header("Access-Control-Request-Method", "PUT"))
+                assert preflight.status == 204
+                assert preflight.header("Access-Control-Allow-Origin") == .Some(WEB)
+            }
+        }
+    }
+}
+
+priv fn sign_up(server: http.TestServer, email: str, name: str) -> str needs { http.Exchange } fails { std.NotFound } {
+    let made = server.call(http.TestReq.post("/v1/auth/sign-up/email").body_json("{\"email\":\"${email}\",\"name\":\"${name}\",\"password\":\"correct horse\"}"))
+    std.text.split_once((made.header("Set-Cookie") ?? "").to_owned(), ";")?.before
+}
+
+test "a post goes from its author's draft to everyone's page and back" {
+    let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
+    provide { std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null, sql.sqlite.MemoryWith(migrations: all_migrations()) } {
+        provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App } {
+            provide { http.Exchange.FromApp } {
+                let server = http.TestServer.new()?
+                let ada = sign_up(server, "ada@example.com", "Ada")?
+                let bob = sign_up(server, "bob@example.com", "Bob")?
+                let draft = "{\"title\":\"เริ่มต้น Blood\",\"content\":\"# Hi <script>\",\"tags\":[\"Blood\"]}"
+
+                assert server.call(http.TestReq.post("/v1/blog/posts").body_json(draft)).status == 401
+                let made = server.call(http.TestReq.post("/v1/blog/posts").header("Cookie", ada).body_json(draft))
+                assert made.status == 201
+                let post = made.json<blog_backend.blog.OwnPostResponse>()?
+                assert post.slug == "เริ่มต้น-blood" && post.status == "draft" && post.published_at is .None
+                let own = "/v1/blog/me/posts/${post.id}"
+                let change = "/v1/blog/posts/${post.id}"
+                let public = "/v1/blog/posts/"
+                std.enc.push_percent(mut public, post.slug, .Component)
+
+                // A draft is nobody else's business.
+                assert server.get(public).status == 404
+                assert server.call(http.TestReq.get(own).header("Cookie", bob)).status == 404
+                assert server.call(http.TestReq.post("${change}/publish").header("Cookie", bob)).status == 404
+                assert server.call(http.TestReq.delete(change).header("Cookie", bob)).status == 404
+                assert server.get(own).status == 401
+
+                assert server.call(http.TestReq.post("${change}/publish").header("Cookie", ada)).status == 200
+                let read = server.get(public).json<blog_backend.blog.PublishedPostResponse>()?
+                assert read.author_name == "Ada" && read.html.contains("<h1") && !read.html.contains("<script>")
+                assert server.get("/v1/blog/posts?tag=blood").json<blog_backend.blog.PostPageResponse>()?.posts.len() == 1
+                assert server.get("/v1/blog/posts?tag=other").body_text()? == EMPTY
+                assert server.get("/v1/blog/search?q=blood").json<blog_backend.blog.FoundPostPageResponse>()?.posts[0].excerpt == "Hi <script>"
+                assert server.get("/v1/blog/search?q=other").body_text()? == EMPTY
+                assert server.get("/v1/blog/search?q=").status == 400
+                assert server.get("/v1/blog/search").status == 400
+                assert server.get("/blog/posts").status == 404
+
+                // The address is fixed now, and a public post is archived rather than deleted.
+                let moved = "{\"title\":\"New\",\"slug\":\"new\",\"content\":\"x\",\"tags\":[]}"
+                assert server.call(http.TestReq.put(change).header("Cookie", ada).body_json(moved)).status == 409
+                assert server.call(http.TestReq.delete(change).header("Cookie", ada)).status == 409
+                assert server.call(http.TestReq.post("/v1/blog/posts").header("Cookie", bob).body_json(draft)).status == 409
+                assert server.call(http.TestReq.post("${change}/archive").header("Cookie", ada)).status == 200
+                assert server.get(public).status == 404
+                assert server.get("/v1/blog/posts").body_text()? == EMPTY
+            }
+        }
+    }
+}
+
+test "asking for the session renews the cookie once a day, and no other way in is open" {
+    let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
+    provide { std.sys.Clock.Test, std.sys.Random.Live, std.Log.Null, sql.sqlite.MemoryWith(migrations: all_migrations()) } {
+        provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App } {
+            provide { http.Exchange.FromApp } {
+                let server = http.TestServer.new()?
+                let ada = sign_up(server, "ada@example.com", "Ada")?
+                let token = std.text.split_once(ada, "=")?.after
+                let ask = http.TestReq.get("/v1/auth/get-session").header("Cookie", ada)
+                assert !server.call(ask).has_header("Set-Cookie")
+
+                std.sys.Clock.Test.advance(std.time.seconds(blog_backend.auth.SESSION_RENEWAL_SECONDS))
+                // Reading posts can't send the cookie, so it must leave the renewal to `get-session`.
+                assert server.call(http.TestReq.get("/v1/blog/me/posts").header("Cookie", ada)).status == 200
+                let renewed = server.call(ask)
+                assert (renewed.header("Set-Cookie") ?? "").starts_with("${ada}; Path=/; Max-Age=604800")
+                assert !server.call(ask).has_header("Set-Cookie")
+
+                std.sys.Clock.Test.advance(std.time.seconds(blog_backend.auth.SESSION_RENEWAL_SECONDS))
+                let bearer = server.call(http.TestReq.get("/v1/auth/get-session").bearer(token))
+                assert bearer.body_text()? == "null" && !bearer.has_header("Set-Cookie")
+                assert server.call(http.TestReq.get("/v1/blog/me/posts").bearer(token)).status == 401
+            }
+        }
+    }
+}

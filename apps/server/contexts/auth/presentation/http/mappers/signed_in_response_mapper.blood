@@ -1,0 +1,9 @@
+namespace blog_backend.auth
+
+pub fn SignedInResponse.of(output: SignedInOutput) -> SignedInResponse {
+    let user = output.user.clone()
+    SignedInResponse {
+        user: UserResponse { id: user.id.value(), email: user.email, name: user.name },
+        session: SessionResponse { expires_at: std.time.format_rfc3339(output.expires_at) },
+    }
+}

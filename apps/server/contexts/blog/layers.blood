@@ -1,0 +1,5 @@
+namespace blog_backend.blog
+
+pub bundle Blog.Live = {
+    PostRepository.Sql, PostSearch.Sql, MarkdownRenderer.Md, CurrentAuthor.Auth, AuthorDirectory.Users, Blog.Http
+}

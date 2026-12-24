@@ -1,0 +1,6 @@
+namespace blog_backend.users
+
+pub fn remove_user(id: blog_backend.shared.kernel.UserId) needs { UserRepository } fails { UserError } {
+    let removed = UserRepository.remove(id)?
+    if !removed { fail .Missing(id) }
+}

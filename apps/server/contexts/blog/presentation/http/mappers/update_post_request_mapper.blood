@@ -1,0 +1,8 @@
+namespace blog_backend.blog
+
+pub fn UpdatePostRequest.to_input(request: UpdatePostRequest, id: u64, author: blog_backend.shared.kernel.UserId) -> UpdatePostInput {
+    UpdatePostInput {
+        id, author, title: request.title.clone(), slug: request.slug.clone(),
+        content: request.content.clone(), tags: request.tags.clone(),
+    }
+}

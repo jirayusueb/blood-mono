@@ -1,0 +1,7 @@
+namespace blog_backend.shared.kernel
+
+/// RFC 9457 Problem Details. Clients tell problems apart by `type`, which is `urn:problem-type:` and
+/// `name`; `title` says the same to people and never holds secrets.
+pub fn problem(status: u16, name: str, title: str) -> http.ProblemDetails {
+    http.ProblemDetails { kind: "urn:problem-type:$name", title: title.clone(), status: .Some(status) }
+}

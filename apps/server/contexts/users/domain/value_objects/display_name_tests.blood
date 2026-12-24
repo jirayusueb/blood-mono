@@ -1,0 +1,6 @@
+namespace blog_backend.users
+
+test "a display name is trimmed and never blank" {
+    assert DisplayName.of(" Ada ")?.value() == "Ada"
+    assert (try DisplayName.of("  ")) is .Err(UserError.BadName)
+}

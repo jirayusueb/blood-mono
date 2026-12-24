@@ -1,0 +1,24 @@
+node_modules/
+.blood/
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.o
+*.obj
+/blog_backend
+*.db
+.output/
+/apps/web/dist/
+vite.config.ts.timestamp-*
+
+# upstream compiler checkout, has its own git history
+/blood/
+
+# tool cache
+**/.impeccable/hook.cache.json
+
+# SQLite WAL files
+*.db-wal
+*.db-shm

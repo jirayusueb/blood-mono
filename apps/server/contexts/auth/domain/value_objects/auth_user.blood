@@ -1,0 +1,4 @@
+namespace blog_backend.auth
+
+@derive(Eq, Show)
+pub struct AuthUser { pub id: blog_backend.shared.kernel.UserId, pub email: str, pub name: str }

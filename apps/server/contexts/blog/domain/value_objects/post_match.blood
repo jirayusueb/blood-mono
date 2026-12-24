@@ -1,0 +1,5 @@
+namespace blog_backend.blog
+
+/// `excerpt` is plain text from the post, around what was searched for.
+@derive(Eq, Show)
+pub struct PostMatch { pub post: Post, pub excerpt: str }

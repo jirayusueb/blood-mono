@@ -1,0 +1,17 @@
+namespace blog_backend.auth
+
+/// `expires_at` is nanoseconds since the Unix epoch.
+@derive(sql.Row)
+pub struct SessionRow { pub fingerprint: str, pub user_id: i64, pub expires_at: i64 }
+
+pub fn SessionRow.of(session: Session) -> SessionRow {
+    SessionRow {
+        fingerprint: session.fingerprint(),
+        user_id: session.user_id().value().to_i64(),
+        expires_at: session.expires_at().ns,
+    }
+}
+
+pub fn SessionRow.to_session(row: SessionRow) -> Session {
+    Session.restore(row.fingerprint, blog_backend.shared.kernel.UserId.of(row.user_id.to_u64()), std.time.Timestamp { ns: row.expires_at })
+}

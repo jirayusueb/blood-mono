@@ -1,0 +1,10 @@
+namespace blog_backend.blog
+
+/// `Draft` → `Published` ⇄ `Archived`. `at` is always the first time it went public, so a post that
+/// comes back from the archive keeps its place.
+@derive(Eq, Show, Copy)
+pub enum PostStatus {
+    Draft,
+    Published { at: std.time.Timestamp },
+    Archived { at: std.time.Timestamp },
+}

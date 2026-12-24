@@ -1,0 +1,18 @@
+namespace blog_backend.blog
+
+pub fn OwnPostOutput.of(post: Post) -> OwnPostOutput {
+    OwnPostOutput {
+        id: post.id(),
+        title: post.title().value(),
+        slug: post.slug().value(),
+        content: post.content().value(),
+        tags: post.tags().values(),
+        status: match post.status() {
+            .Draft => "draft",
+            .Published { .. } => "published",
+            .Archived { .. } => "archived",
+        },
+        published_at: post.published_at(),
+        updated_at: post.updated_at(),
+    }
+}

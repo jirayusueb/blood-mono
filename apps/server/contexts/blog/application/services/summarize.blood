@@ -1,0 +1,7 @@
+namespace blog_backend.blog
+
+priv fn summarize(post: Post) -> PostSummaryOutput needs { AuthorDirectory } fails { BlogError } {
+    if !post.is_public() { fail .Missing }
+    let published_at = post.published_at() ?? fail .Missing
+    PostSummaryOutput.of(post, AuthorDirectory.name_of(post.author())? ?? "Unknown author", published_at)
+}

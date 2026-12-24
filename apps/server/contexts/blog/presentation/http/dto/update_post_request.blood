@@ -1,0 +1,4 @@
+namespace blog_backend.blog
+
+@derive(std.Json)
+pub struct UpdatePostRequest { pub title: str, pub slug: str, pub content: str, pub tags: Vec<str> }

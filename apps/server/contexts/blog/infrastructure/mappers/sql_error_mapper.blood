@@ -1,0 +1,9 @@
+namespace blog_backend.blog
+
+/// The slug is the only unique column of the blog's tables.
+pub fn BlogError.of_sql(e: sql.Error) -> BlogError {
+    match e {
+        .UniqueViolation => BlogError.SlugTaken,
+        _ => BlogError.Internal { detail: "sql: $e" },
+    }
+}

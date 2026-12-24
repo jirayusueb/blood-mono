@@ -1,0 +1,13 @@
+namespace blog_backend.users
+
+pub service UserRepository {
+    fn find(id: blog_backend.shared.kernel.UserId) -> Option<User> fails { UserError }
+
+    fn find_by_email(email: Email) -> Option<User> fails { UserError }
+
+    /// Fails `EmailTaken`. The store decides, so two sign-ups at once can't both succeed.
+    fn add(email: Email, name: DisplayName) -> User fails { UserError }
+
+    /// False when the id is gone.
+    fn remove(id: blog_backend.shared.kernel.UserId) -> bool fails { UserError }
+}

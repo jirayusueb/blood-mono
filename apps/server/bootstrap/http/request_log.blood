@@ -1,0 +1,23 @@
+namespace blog_backend
+
+/// Leaves out the query string, headers and bodies, which can hold secrets.
+pub layer RequestLog: http.App needs { http.App, std.Log, std.sys.Clock } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        http.App.routes(mut b)?
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        let started = std.sys.Clock.now()
+        let method = std.text.ascii_upper_str("${req.method()}".replace("Method.", ""))
+        let path = std.text.from_utf8_slice(req.path()) ?? "(not UTF-8)"
+        let response = http.App.handle(mut req)
+        let level: std.log.Level = if response.status >= 500 { .Error } else { .Info }
+        std.Log.log(level, "http", "request", [
+            .Str("method", method),
+            .Str("path", path),
+            .Uint("status", response.status.to_u64()),
+            .Uint("micros", (std.sys.Clock.now() - started) / 1000),
+        ])
+        response
+    }
+}

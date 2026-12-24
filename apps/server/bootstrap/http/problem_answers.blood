@@ -1,0 +1,18 @@
+namespace blog_backend
+
+/// Contexts answer with problems already; this catches the plain-text ones the router writes itself,
+/// such as an unknown path (404) or method (405).
+pub layer ProblemAnswers: http.App needs { http.App } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        http.App.routes(mut b)?
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        let response = http.App.handle(mut req)
+        if response.status < 400 || response.content_type == http.PROBLEM_MEDIA_TYPE { return response }
+        let answer = http.Response.status_problem(response.status)
+        // `Allow` on a 405, and anything else the answer carried.
+        answer.headers = response.headers.clone()
+        answer
+    }
+}

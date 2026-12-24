@@ -1,0 +1,5 @@
+namespace blog_backend.blog
+
+pub fn get_own_post(input: OwnPostInput) -> OwnPostOutput needs { PostRepository } fails { BlogError } {
+    OwnPostOutput.of(load_own_post(input)?)
+}

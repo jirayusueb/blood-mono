@@ -1,0 +1,5 @@
+namespace blog_backend.blog
+
+pub fn archive_post(input: OwnPostInput) -> OwnPostOutput needs { PostRepository } fails { BlogError } {
+    save_own_post(load_own_post(input)?.archive()?)?
+}

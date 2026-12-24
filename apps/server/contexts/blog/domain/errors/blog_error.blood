@@ -1,0 +1,20 @@
+namespace blog_backend.blog
+
+@derive(Eq, Show)
+pub enum BlogError {
+    BadTitle,
+    BadSlug,
+    BadTags,
+    BadContent,
+    BadSearch,
+    EmptyContent,
+    SlugTaken,
+    /// The post has been public, so links to its slug may exist.
+    SlugLocked,
+    NotPublished,
+    NotDraft,
+    SignedOut,
+    /// No such post, or not one the caller may know about.
+    Missing,
+    Internal { detail: str },
+}

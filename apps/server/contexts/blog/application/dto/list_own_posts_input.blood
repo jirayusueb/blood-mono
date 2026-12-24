@@ -1,0 +1,4 @@
+namespace blog_backend.blog
+
+@derive(Copy)
+pub struct ListOwnPostsInput { pub author: blog_backend.shared.kernel.UserId, pub after: Option<blog_backend.shared.kernel.Cursor> }

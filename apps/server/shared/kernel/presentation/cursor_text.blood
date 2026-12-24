@@ -1,0 +1,39 @@
+namespace blog_backend.shared.kernel
+
+/// Encoded so that clients hand it back as it came instead of building their own.
+pub fn Cursor.to_text(cursor: Cursor) -> str {
+    let text = "${cursor.sort_key}.${cursor.id}"
+    std.enc.base64_str(text, .UrlNoPad)
+}
+
+pub fn Cursor.of_text(text: str) -> Cursor fails { http.Answered } {
+    parse_cursor(text) catch {
+        _ => fail http.Answered {
+            answer: http.Response.problem(problem(400, "bad-cursor", "This is not a cursor from an earlier page.")),
+        },
+    }
+}
+
+priv fn parse_cursor(text: str) -> Cursor fails { std.Malformed, std.Overflow, std.NotFound } {
+    let decoded = std.text.from_utf8(std.enc.base64_decode_vec(text, .UrlNoPad)?)?
+    let parts = std.text.split_once(decoded, ".")?
+    let sort_key = std.num.parse_i64(parts.before)?
+    let id = std.num.parse_i64(parts.after)?
+    if id < 0 { fail std.Malformed { at: 0 } }
+    Cursor { sort_key, id: id.to_u64() }
+}
+
+/// What `?cursor=` holds, absent on the first page.
+pub fn cursor_from(query: Option<str>) -> Option<Cursor> fails { http.Answered } {
+    match query {
+        .Some(text) => .Some(Cursor.of_text(text)?),
+        .None => .None,
+    }
+}
+
+pub fn next_cursor_text(next: Option<Cursor>) -> Option<str> {
+    match next {
+        .Some(cursor) => .Some(cursor.to_text()),
+        .None => .None,
+    }
+}

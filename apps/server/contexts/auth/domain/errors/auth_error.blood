@@ -1,0 +1,13 @@
+namespace blog_backend.auth
+
+@derive(Eq, Show)
+pub enum AuthError {
+    /// Never says which of the two was wrong.
+    InvalidCredentials,
+    BadPassword,
+    BadEmail,
+    BadName,
+    EmailTaken,
+    BadCookieSettings { detail: str },
+    Internal { detail: str },
+}

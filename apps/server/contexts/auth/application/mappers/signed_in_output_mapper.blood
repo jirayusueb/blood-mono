@@ -1,0 +1,5 @@
+namespace blog_backend.auth
+
+pub fn SignedInOutput.of(user: AuthUser, session: Session, token: SessionToken) -> SignedInOutput {
+    SignedInOutput { user: AuthUserOutput.of(user), token: token.expose(), expires_at: session.expires_at() }
+}

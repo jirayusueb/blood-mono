@@ -1,0 +1,19 @@
+namespace blog_backend.users
+
+@derive(Eq, Show)
+pub struct User { priv id: blog_backend.shared.kernel.UserId, priv email: Email, priv name: DisplayName }
+
+pub fn User.create(id: blog_backend.shared.kernel.UserId, email: Email, name: DisplayName) -> User {
+    User { id, email: email.clone(), name: name.clone() }
+}
+
+/// Only for repository adapters.
+pub fn User.restore(id: blog_backend.shared.kernel.UserId, email: Email, name: DisplayName) -> User {
+    User { id, email: email.clone(), name: name.clone() }
+}
+
+pub fn User.id(u: User) -> blog_backend.shared.kernel.UserId { u.id }
+
+pub fn User.email(u: User) -> Email { u.email.clone() }
+
+pub fn User.name(u: User) -> DisplayName { u.name.clone() }

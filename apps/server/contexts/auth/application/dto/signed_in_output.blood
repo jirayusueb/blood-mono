@@ -1,0 +1,4 @@
+namespace blog_backend.auth
+
+/// No `Show`, so the token can't end up in a log by accident.
+pub struct SignedInOutput { pub user: AuthUserOutput, pub token: str, pub expires_at: std.time.Timestamp }

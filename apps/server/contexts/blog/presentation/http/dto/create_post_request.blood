@@ -1,0 +1,4 @@
+namespace blog_backend.blog
+
+@derive(std.Json)
+pub struct CreatePostRequest { pub title: str, pub slug: Option<str>, pub content: str, pub tags: Vec<str> }

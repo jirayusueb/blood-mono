@@ -1,0 +1,13 @@
+namespace blog_backend.blog
+
+pub layer CurrentAuthor.Auth: CurrentAuthor needs { blog_backend.auth.UserDirectory, blog_backend.auth.SessionRepository, std.sys.Clock } {
+    fn identify(credentials: Credentials) -> Option<blog_backend.shared.kernel.UserId> fails { BlogError } {
+        let found = blog_backend.auth.session_of_request(credentials.cookie) catch {
+            e => fail .Internal { detail: "auth: $e" },
+        }
+        match found {
+            .Some(session) => .Some(session.user.id),
+            .None => .None,
+        }
+    }
+}

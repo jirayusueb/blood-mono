@@ -1,0 +1,10 @@
+namespace blog_backend.blog
+
+pub fn update_post(input: UpdatePostInput) -> OwnPostOutput needs { PostRepository, std.sys.Clock } fails { BlogError } {
+    let current = load_own_post(OwnPostInput { id: input.id, author: input.author })?
+    let now = std.sys.Clock.wall()
+    let readdressed = current.change_slug(Slug.of(input.slug)?, now)?
+    let revised = readdressed.revise(Title.of(input.title)?, Markdown.of(input.content)?, Tags.of(input.tags)?, now)?
+    ensure_slug_free(revised.slug(), .Some(revised.id()))?
+    save_own_post(revised)?
+}

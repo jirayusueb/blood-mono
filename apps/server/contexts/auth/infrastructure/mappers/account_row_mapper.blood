@@ -1,0 +1,22 @@
+namespace blog_backend.auth
+
+pub const PASSWORD_PROVIDER: str = "credential"
+
+/// `account_id` is the user's id at the provider; for a password the provider is this app, so it
+/// repeats `user_id`.
+@derive(sql.Row)
+pub struct AccountRow { pub user_id: i64, pub provider_id: str, pub account_id: str, pub password_hash: Option<str> }
+
+pub fn AccountRow.of(account: Account) -> AccountRow {
+    AccountRow {
+        user_id: account.user_id().value().to_i64(),
+        provider_id: PASSWORD_PROVIDER,
+        account_id: "${account.user_id().value()}",
+        password_hash: .Some(account.password_hash().encoded()),
+    }
+}
+
+pub fn AccountRow.to_account(row: AccountRow) -> Account fails { AuthError } {
+    let encoded = row.password_hash.clone() ?? fail .Internal { detail: "the password account of user ${row.user_id} has no hash" }
+    Account.with_password(blog_backend.shared.kernel.UserId.of(row.user_id.to_u64()), PasswordHash.of(encoded))
+}

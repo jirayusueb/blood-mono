@@ -1,0 +1,34 @@
+namespace blog_backend.users
+
+test "a user is registered, found and removed" {
+    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: user_migrations()) } {
+        provide { Users.Live } {
+            let ada = register_user(RegisterUserInput { email: "Ada@example.com", name: "Ada" })?
+            assert get_user(ada.id)? == ada
+            assert find_user_by_email("ADA@EXAMPLE.COM")? == .Some(ada.clone())
+            assert find_user_by_email("bob@example.com")? is .None
+            remove_user(ada.id)?
+            assert (try get_user(ada.id)) is .Err(UserError.Missing(_))
+            assert (try remove_user(ada.id)) is .Err(UserError.Missing(_))
+        }
+    }
+}
+
+test "an email belongs to one user, whatever its case" {
+    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: user_migrations()) } {
+        provide { Users.Live } {
+            let _ = register_user(RegisterUserInput { email: "ada@example.com", name: "Ada" })?
+            assert (try register_user(RegisterUserInput { email: "ADA@example.com", name: "Other" })) is .Err(UserError.EmailTaken)
+        }
+    }
+}
+
+test "a removed user's id is not reused" {
+    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: user_migrations()) } {
+        provide { Users.Live } {
+            let first = register_user(RegisterUserInput { email: "ada@example.com", name: "Ada" })?
+            remove_user(first.id)?
+            assert register_user(RegisterUserInput { email: "bob@example.com", name: "Bob" })?.id != first.id
+        }
+    }
+}

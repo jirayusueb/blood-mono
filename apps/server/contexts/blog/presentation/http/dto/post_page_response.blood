@@ -1,0 +1,5 @@
+namespace blog_backend.blog
+
+/// `next_cursor` asks for the page after this one, as `?cursor=`; it is `null` on the last page.
+@derive(std.Json)
+pub struct PostPageResponse { pub posts: Vec<PostSummaryResponse>, pub next_cursor: Option<str> }

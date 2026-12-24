@@ -1,0 +1,11 @@
+namespace blog_backend.blog
+
+pub fn PostSummaryOutput.of(post: Post, author_name: str, published_at: std.time.Timestamp) -> PostSummaryOutput {
+    PostSummaryOutput {
+        title: post.title().value(),
+        slug: post.slug().value(),
+        tags: post.tags().values(),
+        author_name: author_name.clone(),
+        published_at,
+    }
+}

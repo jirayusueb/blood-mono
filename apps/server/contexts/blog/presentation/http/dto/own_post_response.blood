@@ -1,0 +1,14 @@
+namespace blog_backend.blog
+
+/// Times are RFC 3339.
+@derive(std.Json)
+pub struct OwnPostResponse {
+    pub id: u64,
+    pub title: str,
+    pub slug: str,
+    pub content: str,
+    pub tags: Vec<str>,
+    pub status: str,
+    pub published_at: Option<str>,
+    pub updated_at: str,
+}

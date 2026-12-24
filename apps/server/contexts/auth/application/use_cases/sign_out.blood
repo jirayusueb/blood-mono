@@ -1,0 +1,5 @@
+namespace blog_backend.auth
+
+pub fn sign_out(token: str) needs { SessionRepository } fails { AuthError } {
+    let _ = SessionRepository.remove(SessionToken.of(token).fingerprint())?
+}

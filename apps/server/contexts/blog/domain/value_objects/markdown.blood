@@ -1,0 +1,16 @@
+namespace blog_backend.blog
+
+priv const MAX_CONTENT_BYTES: u64 = 200000
+
+/// The source of truth: HTML is made from it on reading, never stored.
+@derive(Eq, Show)
+pub struct Markdown { priv value: str }
+
+pub fn Markdown.of(s: str) -> Markdown fails { BlogError } {
+    if s.len() > MAX_CONTENT_BYTES { fail .BadContent }
+    Markdown { value: s.clone() }
+}
+
+pub fn Markdown.value(m: Markdown) -> str { m.value.clone() }
+
+pub fn Markdown.is_blank(m: Markdown) -> bool { m.value.trim().is_empty() }

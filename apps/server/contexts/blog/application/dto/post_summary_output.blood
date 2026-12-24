@@ -1,0 +1,10 @@
+namespace blog_backend.blog
+
+@derive(Eq, Show)
+pub struct PostSummaryOutput {
+    pub title: str,
+    pub slug: str,
+    pub tags: Vec<str>,
+    pub author_name: str,
+    pub published_at: std.time.Timestamp,
+}

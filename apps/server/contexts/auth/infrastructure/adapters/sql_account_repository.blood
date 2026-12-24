@@ -1,0 +1,22 @@
+namespace blog_backend.auth
+
+pub layer AccountRepository.Sql: AccountRepository needs { sql.Db } {
+
+    fn add(account: Account) fails { AuthError } {
+        let row = AccountRow.of(account)
+        let _ = sql"INSERT INTO accounts (user_id, provider_id, account_id, password_hash) VALUES (${row.user_id}, ${row.provider_id}, ${row.account_id}, ${row.password_hash})".exec() catch {
+            e => fail AuthError.of_sql(e),
+        }
+    }
+
+    fn find_password_account(user_id: blog_backend.shared.kernel.UserId) -> Option<Account> fails { AuthError } {
+        let id = user_id.value().to_i64()
+        let found = sql"SELECT user_id, provider_id, account_id, password_hash FROM accounts WHERE user_id = $id AND provider_id = $PASSWORD_PROVIDER".query_opt<AccountRow>() catch {
+            e => fail AuthError.of_sql(e),
+        }
+        match found {
+            .Some(row) => .Some(row.to_account()?),
+            .None => .None,
+        }
+    }
+}

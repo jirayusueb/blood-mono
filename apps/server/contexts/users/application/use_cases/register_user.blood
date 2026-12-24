@@ -1,0 +1,5 @@
+namespace blog_backend.users
+
+pub fn register_user(input: RegisterUserInput) -> UserOutput needs { UserRepository } fails { UserError } {
+    UserOutput.of(UserRepository.add(Email.of(input.email)?, DisplayName.of(input.name)?)?)
+}

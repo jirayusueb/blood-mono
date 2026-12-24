@@ -1,0 +1,44 @@
+namespace blog_backend.blog
+
+/// Every migration, oldest first. Never edit one that has shipped: append another. Versions are
+/// shared by every context, so take the next free number (see `bootstrap/database/migrations.blood`).
+///
+/// Times are nanoseconds since the Unix epoch. `published_at` is when a post first went public.
+/// `post_tags.public_since` repeats it while the post is public, and is null otherwise, so that a tag's
+/// posts can be read in order from one index.
+/// `post_search` holds the public posts alone, under their ids, as `search_text` writes them.
+/// `author_id` has no foreign key: the users table belongs to another context.
+pub fn blog_migrations() -> Vec<sql.Migration> {
+    [
+        sql.Migration {
+            version: 5,
+            name: "create_posts",
+            up: "CREATE TABLE posts (id INTEGER PRIMARY KEY AUTOINCREMENT, author_id INTEGER NOT NULL, title TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, content TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('draft', 'published', 'archived')), published_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)",
+        },
+        sql.Migration {
+            version: 6,
+            name: "create_post_tags",
+            up: "CREATE TABLE post_tags (post_id INTEGER NOT NULL REFERENCES posts(id), tag TEXT NOT NULL, public_since INTEGER, PRIMARY KEY (post_id, tag))",
+        },
+        sql.Migration {
+            version: 7,
+            name: "index_posts",
+            up: "CREATE INDEX posts_by_publication ON posts (status, published_at)",
+        },
+        sql.Migration {
+            version: 8,
+            name: "index_post_tags",
+            up: "CREATE INDEX post_tags_by_tag ON post_tags (tag, public_since, post_id)",
+        },
+        sql.Migration {
+            version: 9,
+            name: "index_posts_by_author",
+            up: "CREATE INDEX posts_by_author ON posts (author_id, updated_at)",
+        },
+        sql.Migration {
+            version: 10,
+            name: "create_post_search",
+            up: "CREATE VIRTUAL TABLE post_search USING fts5(title, tags, content, content='', contentless_delete=1)",
+        },
+    ]
+}

@@ -1,0 +1,63 @@
+namespace blog_backend.blog
+
+priv const CHARS_BEFORE_MATCH: u64 = 40
+priv const EXCERPT_CHARS: u64 = 180
+
+/// The part of `text` around the first word of the query, or its start when only the title or a tag
+/// matched.
+priv fn search_excerpt(text: str, query: SearchQuery) -> str {
+    let chars: Vec<std.text.Char> = []
+    for word in std.text.split_whitespace(text) {
+        if !chars.is_empty() { chars.push(std.text.Char(' ')) }
+        for c in word.chars() { chars.push(c) }
+    }
+    let hit = first_match(chars, query)
+    let from = if hit > CHARS_BEFORE_MATCH { word_start(chars, hit - CHARS_BEFORE_MATCH, hit) } else { 0 }
+    let to = if chars.len() - from > EXCERPT_CHARS { word_end(chars, from + EXCERPT_CHARS) } else { chars.len() }
+    let excerpt = if from > 0 { "…" } else { "" }
+    for i in from..to { std.text.push_char(mut excerpt, chars[i]) }
+    if to < chars.len() { excerpt.push("…") }
+    excerpt
+}
+
+priv fn first_match(chars: Vec<std.text.Char>, query: SearchQuery) -> u64 {
+    let first = chars.len()
+    for word in search_words(query.value()) {
+        let wanted: Vec<std.text.Char> = []
+        for c in word.chars() { wanted.push(c) }
+        for at in 0..first {
+            let inside_word = at > 0 && !starts_unspaced(word) && std.text.is_alphanumeric(chars[at - 1])
+            if !inside_word && matches_at(chars, at, wanted) {
+                first = at
+                break
+            }
+        }
+    }
+    if first == chars.len() { 0 } else { first }
+}
+
+priv fn matches_at(chars: Vec<std.text.Char>, at: u64, wanted: Vec<std.text.Char>) -> bool {
+    if at + wanted.len() > chars.len() { return false }
+    for i in 0..wanted.len() {
+        if std.text.lower_char(chars[at + i]) != wanted[i] { return false }
+    }
+    true
+}
+
+/// The next place a cut leaves words whole, or `at` where the text has no space near.
+priv fn word_start(chars: Vec<std.text.Char>, at: u64, before: u64) -> u64 {
+    for i in at..before { if chars[i] == ' ' { return i + 1 } }
+    skip_marks(chars, at)
+}
+
+priv fn word_end(chars: Vec<std.text.Char>, at: u64) -> u64 {
+    for back in 0..CHARS_BEFORE_MATCH { if chars[at - back] == ' ' { return at - back } }
+    skip_marks(chars, at)
+}
+
+/// Thai vowel and tone marks belong to the letter before them.
+priv fn skip_marks(chars: Vec<std.text.Char>, from: u64) -> u64 {
+    let at = from
+    while at < chars.len() && is_thai_mark(chars[at]) { at = at + 1 }
+    at
+}

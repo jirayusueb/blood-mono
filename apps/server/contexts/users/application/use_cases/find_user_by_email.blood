@@ -1,0 +1,8 @@
+namespace blog_backend.users
+
+pub fn find_user_by_email(email: str) -> Option<UserOutput> needs { UserRepository } fails { UserError } {
+    match UserRepository.find_by_email(Email.of(email)?)? {
+        .Some(user) => .Some(UserOutput.of(user)),
+        .None => .None,
+    }
+}

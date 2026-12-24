@@ -1,0 +1,38 @@
+namespace blog_backend.blog
+
+priv fn at(ns: i64) -> std.time.Timestamp { std.time.Timestamp { ns } }
+
+priv fn draft_of(content: str) -> Post fails { BlogError } {
+    Post.draft(7, NewPost {
+        author: blog_backend.shared.kernel.UserId.of(1), title: Title.of("Hello")?, slug: Slug.of("hello")?,
+        content: Markdown.of(content)?, tags: Tags.of([])?, created_at: at(1),
+    })
+}
+
+test "a post keeps its first publication date through the archive" {
+    let live = draft_of("text")?.publish(at(5))?
+    assert live.is_public() && live.published_at() == .Some(at(5))
+    let away = live.archive()?
+    assert !away.is_public() && away.archive()? == away
+    assert away.publish(at(9))? == live
+}
+
+test "an empty post can't go public, or be emptied once it has" {
+    assert (try draft_of(" \n")?.publish(at(5))) is .Err(BlogError.EmptyContent)
+    let live = draft_of("text")?.publish(at(5))?
+    assert (try live.revise(live.title(), Markdown.of("")?, live.tags(), at(6))) is .Err(BlogError.EmptyContent)
+}
+
+test "the slug is fixed, and deleting refused, from the first publication on" {
+    let draft = draft_of("text")?
+    let other = Slug.of("other")?
+    assert draft.change_slug(other, at(2))?.slug() == other
+    draft.ensure_deletable()?
+    let live = draft.publish(at(5))?
+    assert live.change_slug(live.slug(), at(6))? == live
+    for post in [live.clone(), live.archive()?] {
+        assert (try post.change_slug(other, at(6))) is .Err(BlogError.SlugLocked)
+        assert (try post.ensure_deletable()) is .Err(BlogError.NotDraft)
+    }
+    assert (try draft.archive()) is .Err(BlogError.NotPublished)
+}

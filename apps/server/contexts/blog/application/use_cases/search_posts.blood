@@ -1,0 +1,12 @@
+namespace blog_backend.blog
+
+pub fn search_posts(input: SearchPostsInput) -> FoundPostPageOutput
+    needs { PostSearch, AuthorDirectory }
+    fails { BlogError }
+{
+    let page = PostSearch.search(SearchQuery.of(input.query)?, blog_backend.shared.kernel.PageRequest.of(input.after))?
+    FoundPostPageOutput {
+        posts: [FoundPostOutput { summary: summarize(found.post)?, excerpt: found.excerpt.clone() } for found in page.items],
+        next: page.next,
+    }
+}

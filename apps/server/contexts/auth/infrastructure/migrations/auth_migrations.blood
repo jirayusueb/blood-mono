@@ -1,0 +1,21 @@
+namespace blog_backend.auth
+
+/// Every migration, oldest first. Never edit one that has shipped: append another. Versions are
+/// shared by every context, so take the next free number (see `bootstrap/database/migrations.blood`).
+///
+/// `accounts` holds one row per way a user signs in. Only `credential`, a password, has a hash.
+/// `user_id` has no foreign key: the users table belongs to another context.
+pub fn auth_migrations() -> Vec<sql.Migration> {
+    [
+        sql.Migration {
+            version: 3,
+            name: "create_accounts",
+            up: "CREATE TABLE accounts (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, provider_id TEXT NOT NULL, account_id TEXT NOT NULL, password_hash TEXT, UNIQUE (provider_id, account_id), UNIQUE (user_id, provider_id), CHECK (provider_id <> 'credential' OR password_hash IS NOT NULL))",
+        },
+        sql.Migration {
+            version: 4,
+            name: "create_sessions",
+            up: "CREATE TABLE sessions (fingerprint TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at INTEGER NOT NULL)",
+        },
+    ]
+}

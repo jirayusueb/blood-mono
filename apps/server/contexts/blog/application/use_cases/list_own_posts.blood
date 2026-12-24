@@ -1,0 +1,6 @@
+namespace blog_backend.blog
+
+pub fn list_own_posts(input: ListOwnPostsInput) -> OwnPostPageOutput needs { PostRepository } fails { BlogError } {
+    let page = PostRepository.find_by_author(input.author, blog_backend.shared.kernel.PageRequest.of(input.after))?
+    OwnPostPageOutput { posts: [OwnPostOutput.of(post) for post in page.items], next: page.next }
+}

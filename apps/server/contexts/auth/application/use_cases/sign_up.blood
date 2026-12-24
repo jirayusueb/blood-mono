@@ -1,0 +1,37 @@
+namespace blog_backend.auth
+
+/// Hashing is slow and likelier to fail, so it goes before anything is stored.
+pub fn sign_up(input: SignUpInput) -> SignedInOutput
+    needs { UserDirectory, AccountRepository, SessionRepository, PasswordHasher, TokenGenerator, std.sys.Clock, std.Log }
+    fails { AuthError }
+{
+    let hash = PasswordHasher.hash(Password.of(input.password)?)?
+    start_session(register_with_password(input, hash)?)?
+}
+
+/// The user and the account live in different contexts, so no one transaction covers both: when the
+/// second step fails, `errdefer` undoes the first, or the email would stay taken by a user nobody can
+/// sign in as.
+priv fn register_with_password(input: SignUpInput, hash: PasswordHash) -> AuthUser
+    needs { UserDirectory, AccountRepository, std.Log }
+    fails { AuthError }
+{
+    let user = UserDirectory.register(input.email, input.name)?
+    errdefer undo_registration(user.id)
+    AccountRepository.add(Account.with_password(user.id, hash))?
+    user
+}
+
+/// Best effort: the failure that led here is the one to report. One from cleaning up is logged,
+/// because it leaves the email taken until someone removes that user.
+priv fn undo_registration(id: blog_backend.shared.kernel.UserId) needs { UserDirectory, std.Log } {
+    UserDirectory.unregister(id) catch {
+        e => {
+            let cause = "$e"
+            std.Log.log(.Error, "auth", "a user without an account is left behind", [
+                .Uint("user_id", id.value()),
+                .Str("cause", cause),
+            ])
+        },
+    }
+}

@@ -1,0 +1,5 @@
+namespace blog_backend.blog
+
+pub service CurrentAuthor {
+    fn identify(credentials: Credentials) -> Option<blog_backend.shared.kernel.UserId> fails { BlogError }
+}

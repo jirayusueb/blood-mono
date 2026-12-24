@@ -1,0 +1,5 @@
+namespace blog_backend.auth
+
+pub fn SignInRequest.to_input(request: SignInRequest) -> SignInInput {
+    SignInInput { email: request.email.clone(), password: request.password.clone() }
+}

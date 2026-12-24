@@ -1,0 +1,5 @@
+namespace blog_backend.blog
+
+/// Paged like `PostPageResponse`.
+@derive(std.Json)
+pub struct OwnPostPageResponse { pub posts: Vec<OwnPostResponse>, pub next_cursor: Option<str> }

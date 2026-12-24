@@ -1,0 +1,29 @@
+namespace blog_backend.auth
+
+test "a session lasts 7 days and not a moment longer" {
+    let start = std.time.Timestamp { ns: 1000 }
+    let token = SessionToken.of("t")
+    let session = Session.start(token, blog_backend.shared.kernel.UserId.of(1), start)
+    let end = session.expires_at()
+    assert end.ns == 1000 + 604800000000000
+    assert session.is_active(start)
+    assert session.is_active(std.time.Timestamp { ns: end.ns - 1 })
+    assert !session.is_active(end)
+}
+
+test "a session is due a day after it was last renewed, and never once it has ended" {
+    let day = std.time.seconds(SESSION_RENEWAL_SECONDS).ns
+    let session = Session.start(SessionToken.of("t"), blog_backend.shared.kernel.UserId.of(1), std.time.Timestamp { ns: 1000 })
+    assert !session.is_due_for_renewal(std.time.Timestamp { ns: 1000 + day - 1 })
+    let later = std.time.Timestamp { ns: 1000 + day }
+    assert session.is_due_for_renewal(later)
+    let renewed = session.renew(later)
+    assert renewed.expires_at().ns == session.expires_at().ns + day
+    assert renewed.fingerprint() == session.fingerprint() && !renewed.is_due_for_renewal(later)
+    assert !session.is_due_for_renewal(session.expires_at())
+}
+
+test "a session keeps the fingerprint of its token, never the token" {
+    let session = Session.start(SessionToken.of("abc"), blog_backend.shared.kernel.UserId.of(1), std.time.Timestamp { ns: 0 })
+    assert session.fingerprint() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+}

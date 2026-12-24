@@ -1,0 +1,94 @@
+namespace blog_backend.blog
+
+@derive(Eq, Show)
+pub struct NewPost {
+    pub author: blog_backend.shared.kernel.UserId,
+    pub title: Title,
+    pub slug: Slug,
+    pub content: Markdown,
+    pub tags: Tags,
+    pub created_at: std.time.Timestamp,
+}
+
+@derive(Eq, Show)
+pub struct Post {
+    priv id: u64,
+    priv author: blog_backend.shared.kernel.UserId,
+    priv title: Title,
+    priv slug: Slug,
+    priv content: Markdown,
+    priv tags: Tags,
+    priv status: PostStatus,
+    priv updated_at: std.time.Timestamp,
+}
+
+pub fn Post.draft(id: u64, new: NewPost) -> Post { Post.restore(id, new, .Draft, new.created_at) }
+
+/// Only for repository adapters.
+pub fn Post.restore(id: u64, new: NewPost, status: PostStatus, updated_at: std.time.Timestamp) -> Post {
+    Post {
+        id, author: new.author, title: new.title.clone(), slug: new.slug.clone(),
+        content: new.content.clone(), tags: new.tags.clone(), status, updated_at,
+    }
+}
+
+pub fn Post.revise(p: Post, title: Title, content: Markdown, tags: Tags, now: std.time.Timestamp) -> Post fails { BlogError } {
+    if p.is_public() && content.is_blank() { fail .EmptyContent }
+    Post { title: title.clone(), content: content.clone(), tags: tags.clone(), updated_at: now, ..p.clone() }
+}
+
+/// Once a post has been public its slug is fixed, or shared links would break.
+pub fn Post.change_slug(p: Post, slug: Slug, now: std.time.Timestamp) -> Post fails { BlogError } {
+    if slug == p.slug { return p.clone() }
+    if !(p.status is .Draft) { fail .SlugLocked }
+    Post { slug: slug.clone(), updated_at: now, ..p.clone() }
+}
+
+/// A post from the archive keeps its first date.
+pub fn Post.publish(p: Post, now: std.time.Timestamp) -> Post fails { BlogError } {
+    if p.content.is_blank() { fail .EmptyContent }
+    let status: PostStatus = match p.status {
+        .Draft => .Published { at: now },
+        .Archived { at } | .Published { at } => .Published { at },
+    }
+    Post { status, ..p.clone() }
+}
+
+pub fn Post.archive(p: Post) -> Post fails { BlogError } {
+    let status: PostStatus = match p.status {
+        .Draft => fail .NotPublished,
+        .Published { at } | .Archived { at } => .Archived { at },
+    }
+    Post { status, ..p.clone() }
+}
+
+pub fn Post.ensure_deletable(p: Post) fails { BlogError } {
+    if !(p.status is .Draft) { fail .NotDraft }
+}
+
+pub fn Post.is_public(p: Post) -> bool { p.status is .Published { .. } }
+
+pub fn Post.is_by(p: Post, author: blog_backend.shared.kernel.UserId) -> bool { p.author == author }
+
+pub fn Post.id(p: Post) -> u64 { p.id }
+
+pub fn Post.author(p: Post) -> blog_backend.shared.kernel.UserId { p.author }
+
+pub fn Post.title(p: Post) -> Title { p.title.clone() }
+
+pub fn Post.slug(p: Post) -> Slug { p.slug.clone() }
+
+pub fn Post.content(p: Post) -> Markdown { p.content.clone() }
+
+pub fn Post.tags(p: Post) -> Tags { p.tags.clone() }
+
+pub fn Post.status(p: Post) -> PostStatus { p.status }
+
+pub fn Post.updated_at(p: Post) -> std.time.Timestamp { p.updated_at }
+
+pub fn Post.published_at(p: Post) -> Option<std.time.Timestamp> {
+    match p.status {
+        .Draft => .None,
+        .Published { at } | .Archived { at } => .Some(at),
+    }
+}

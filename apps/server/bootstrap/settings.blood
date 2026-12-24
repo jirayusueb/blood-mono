@@ -1,0 +1,53 @@
+namespace blog_backend
+
+/// The server refuses to start rather than guess.
+@derive(Eq, Show)
+pub struct BadSetting { pub name: str, pub expected: str }
+
+/// The sites allowed to call the API from a browser: `WEB_ORIGINS`, separated by commas.
+pub fn web_origins() -> Vec<str> needs { std.sys.Env } {
+    let text = std.sys.Env.var("WEB_ORIGINS") ?? "http://localhost:3000"
+    let out: Vec<str> = []
+    for part in text.split(",") {
+        let origin = part.trim().clone()
+        if !origin.is_empty() { out.push(origin) }
+    }
+    out
+}
+
+/// The session cookie: `AUTH_COOKIE_DOMAIN` (default: only this host), `AUTH_COOKIE_SECURE`
+/// (default `true`; plain-HTTP development needs `false`) and `AUTH_COOKIE_SAME_SITE` (default
+/// `lax`; `none` only when the web app is on an unrelated domain).
+pub fn session_cookie() -> blog_backend.auth.SessionCookie needs { std.sys.Env } fails { BadSetting, blog_backend.auth.AuthError } {
+    let secure = match std.sys.Env.var("AUTH_COOKIE_SECURE") ?? "true" {
+        "true" => true,
+        "false" => false,
+        _ => fail BadSetting { name: "AUTH_COOKIE_SECURE", expected: "true or false" },
+    }
+    let same_site = match std.sys.Env.var("AUTH_COOKIE_SAME_SITE") ?? "lax" {
+        "strict" => http.SameSite.Strict,
+        "lax" => http.SameSite.Lax,
+        "none" => http.SameSite.None,
+        _ => fail BadSetting { name: "AUTH_COOKIE_SAME_SITE", expected: "strict, lax or none" },
+    }
+    blog_backend.auth.SessionCookie.of(std.sys.Env.var("AUTH_COOKIE_DOMAIN"), secure, same_site)?
+}
+
+/// The log on stderr: `LOG_LEVEL` (default `info`) and `LOG_FORMAT` (default `auto`: colored in a
+/// terminal, plain otherwise; `json` for a log collector).
+pub fn log_config() -> log.Stderr.Config needs { std.sys.Env } fails { BadSetting } {
+    let min_level: std.log.Level = match std.sys.Env.var("LOG_LEVEL") ?? "info" {
+        "debug" => .Debug,
+        "info" => .Info,
+        "warn" => .Warn,
+        "error" => .Error,
+        _ => fail BadSetting { name: "LOG_LEVEL", expected: "debug, info, warn or error" },
+    }
+    let format: log.Stderr.Format = match std.sys.Env.var("LOG_FORMAT") ?? "auto" {
+        "auto" => .Auto,
+        "text" => .Text,
+        "json" => .Json,
+        _ => fail BadSetting { name: "LOG_FORMAT", expected: "auto, text or json" },
+    }
+    log.Stderr.Config { format, min_level }
+}

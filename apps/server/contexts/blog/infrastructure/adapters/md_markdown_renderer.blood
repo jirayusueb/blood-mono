@@ -1,0 +1,7 @@
+namespace blog_backend.blog
+
+pub layer MarkdownRenderer.Md: MarkdownRenderer {
+    /// GitHub's dialect. `md` escapes raw HTML and drops links such as `javascript:` unless
+    /// `unsafe_html` is set, so leave it off: authors are not trusted with readers' browsers.
+    fn to_html(content: Markdown) -> str { md.to_html_with(content.value(), md.Options.gfm()) }
+}

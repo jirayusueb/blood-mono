@@ -1,0 +1,14 @@
+namespace blog_backend.blog
+
+/// What a reader sees of a post. `md` escapes every `<` and `>` it didn't write itself, so whatever is
+/// between two of them is a tag.
+priv fn plain_text(content: Markdown) -> str {
+    let text = ""
+    let in_tag = false
+    for c in md.to_html_with(content.value(), md.Options.gfm()).chars() {
+        if c == '<' { in_tag = true }
+        else if c == '>' { in_tag = false }
+        else if !in_tag { std.text.push_char(mut text, c) }
+    }
+    text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
+}

@@ -1,0 +1,26 @@
+namespace blog_backend.blog
+
+impl http.Problem for BlogError {
+    fn into_problem(move value: Self) -> http.ProblemDetails {
+        match value {
+            .BadTitle => blog_backend.shared.kernel.problem(400, "bad-title", "A title has 1 to 200 characters."),
+            .BadSlug => blog_backend.shared.kernel.problem(400, "bad-slug", "An address has 1 to 100 characters, with at least one letter or digit."),
+            .BadTags => blog_backend.shared.kernel.problem(400, "bad-tags", "A post has at most 10 tags, each of 1 to 40 characters."),
+            .BadContent => blog_backend.shared.kernel.problem(400, "bad-content", "The content is too long."),
+            .BadSearch => blog_backend.shared.kernel.problem(400, "bad-search", "A search has 1 to 100 characters, with at least one letter or digit."),
+            .EmptyContent => blog_backend.shared.kernel.problem(400, "empty-content", "A public post can't be empty."),
+            .SignedOut => blog_backend.shared.kernel.problem(401, "signed-out", "Sign in first."),
+            .Missing => blog_backend.shared.kernel.problem(404, "post-missing", "There is no such post."),
+            .SlugTaken => blog_backend.shared.kernel.problem(409, "slug-taken", "Another post already has this address."),
+            .SlugLocked => blog_backend.shared.kernel.problem(409, "slug-locked", "The address is fixed once a post has been public."),
+            .NotPublished => blog_backend.shared.kernel.problem(409, "not-published", "Only a published post can be archived."),
+            .NotDraft => blog_backend.shared.kernel.problem(409, "not-draft", "Only a draft can be deleted."),
+            .Internal { .. } => http.ProblemDetails.from_status(500),
+        }
+    }
+}
+
+/// `@derive(http.Api)` asks for the status alone.
+impl http.Status for BlogError {
+    fn status(e: Self) -> u16 { http.Problem.into_problem(e.clone()).status ?? 500 }
+}

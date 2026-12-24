@@ -1,0 +1,51 @@
+namespace blog_backend.auth
+
+/// Always `HttpOnly`, so page scripts can't read it.
+///
+/// `domain` shares the cookie between subdomains: with `example.com`, a site on
+/// `app.example.com` and an API on `api.example.com` both get it. Without one, only the host that
+/// set the cookie does.
+pub struct SessionCookie { priv domain: Option<str>, priv secure: bool, priv same_site: http.SameSite }
+
+pub fn SessionCookie.of(domain: Option<str>, secure: bool, same_site: http.SameSite) -> SessionCookie fails { AuthError } {
+    if same_site is http.SameSite.None && !secure {
+        fail .BadCookieSettings { detail: "SameSite=None needs Secure" }
+    }
+    if domain is .Some(d) {
+        if !is_host_name(d) { fail .BadCookieSettings { detail: "the domain is not a host name" } }
+    }
+    SessionCookie { domain: domain.clone(), secure, same_site }
+}
+
+/// So a domain can't smuggle in another attribute.
+priv fn is_host_name(s: str) -> bool {
+    if s.is_empty() { return false }
+    let bytes: [u8] = s
+    for b in bytes {
+        let lower = std.text.ascii_lower(b)
+        let letter = lower >= 97 && lower <= 122
+        let digit = b >= 48 && b <= 57
+        if !letter && !digit && b != 45 && b != 46 { return false }
+    }
+    true
+}
+
+pub fn SessionCookie.issue(c: SessionCookie, token: str) -> str fails { AuthError } {
+    c.write(token, SESSION_LIFETIME_SECONDS.to_u64())?
+}
+
+pub fn SessionCookie.clear(c: SessionCookie) -> str fails { AuthError } {
+    c.write("", 0)?
+}
+
+priv fn SessionCookie.write(c: SessionCookie, value: str, max_age: u64) -> str fails { AuthError } {
+    let options = http.CookieOptions { secure: c.secure, same_site: c.same_site, max_age: .Some(max_age) }
+    let .Some(line) = http.Cookie.format("session_token", value, options) else {
+        fail .Internal { detail: "the session cookie can't be written" }
+    }
+    // `http.CookieOptions` has no `Domain`, so it is added here; `of` checked the text.
+    match c.domain {
+        .Some(domain) => "$line; Domain=$domain",
+        .None => line,
+    }
+}

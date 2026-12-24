@@ -1,0 +1,4 @@
+namespace blog_backend.blog
+
+@derive(Copy)
+pub struct OwnPostInput { pub id: u64, pub author: blog_backend.shared.kernel.UserId }

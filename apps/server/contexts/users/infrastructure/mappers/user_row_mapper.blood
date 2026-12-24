@@ -1,0 +1,17 @@
+namespace blog_backend.users
+
+@derive(sql.Table)
+@sql.Table(name: "users")
+pub struct UserRow { pub id: i64, pub email: str, pub name: str }
+
+pub fn UserRow.to_user(row: UserRow) -> User fails { UserError } {
+    let email = Email.of(row.email) catch {
+        UserError.BadEmail => fail .Internal { detail: "user ${row.id} has a malformed email" },
+        _ => ?,
+    }
+    let name = DisplayName.of(row.name) catch {
+        UserError.BadName => fail .Internal { detail: "user ${row.id} has a malformed name" },
+        _ => ?,
+    }
+    User.restore(blog_backend.shared.kernel.UserId.of(row.id.to_u64()), email, name)
+}

@@ -1,0 +1,12 @@
+namespace blog_backend.auth
+
+/// No `Show`, so the hash can't end up in a log by accident.
+pub struct Account { priv user_id: blog_backend.shared.kernel.UserId, priv password_hash: PasswordHash }
+
+pub fn Account.with_password(user_id: blog_backend.shared.kernel.UserId, hash: PasswordHash) -> Account {
+    Account { user_id, password_hash: PasswordHash.of(hash.encoded()) }
+}
+
+pub fn Account.user_id(a: Account) -> blog_backend.shared.kernel.UserId { a.user_id }
+
+pub fn Account.password_hash(a: Account) -> PasswordHash { PasswordHash.of(a.password_hash.encoded()) }

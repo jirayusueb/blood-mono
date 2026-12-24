@@ -1,0 +1,8 @@
+namespace blog_backend.blog
+
+pub fn CreatePostRequest.to_input(request: CreatePostRequest, author: blog_backend.shared.kernel.UserId) -> CreatePostInput {
+    CreatePostInput {
+        author, title: request.title.clone(), slug: request.slug.clone(),
+        content: request.content.clone(), tags: request.tags.clone(),
+    }
+}

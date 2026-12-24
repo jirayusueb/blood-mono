@@ -1,0 +1,16 @@
+namespace blog_backend.auth
+
+test "a session round-trips and is removed once" {
+    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: auth_migrations()) } {
+        provide { SessionRepository.Sql } {
+            let session = Session.start(SessionToken.of("t"), blog_backend.shared.kernel.UserId.of(1), std.time.Timestamp { ns: 5 })
+            SessionRepository.add(session)?
+            assert SessionRepository.find(session.fingerprint())? == .Some(session.clone())
+            let renewed = session.renew(std.time.Timestamp { ns: 9 })
+            assert SessionRepository.replace(renewed)?
+            assert SessionRepository.find(session.fingerprint())? == .Some(renewed.clone())
+            assert SessionRepository.remove(session.fingerprint())? && !SessionRepository.remove(session.fingerprint())?
+            assert !SessionRepository.replace(renewed)?
+        }
+    }
+}

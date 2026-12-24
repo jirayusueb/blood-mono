@@ -1,0 +1,6 @@
+namespace blog_backend.blog
+
+pub service MarkdownRenderer {
+    /// The HTML is safe to put in a page, whatever the author wrote.
+    fn to_html(content: Markdown) -> str
+}

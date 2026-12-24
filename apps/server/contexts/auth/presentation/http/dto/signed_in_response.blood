@@ -1,0 +1,4 @@
+namespace blog_backend.auth
+
+@derive(std.Json)
+pub struct SignedInResponse { pub user: UserResponse, pub session: SessionResponse }

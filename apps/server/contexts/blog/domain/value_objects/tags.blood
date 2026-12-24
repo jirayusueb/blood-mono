@@ -1,0 +1,32 @@
+namespace blog_backend.blog
+
+priv const MAX_TAGS: u64 = 10
+priv const MAX_TAG_CHARS: u64 = 40
+
+@derive(Eq, Ord, Show)
+pub struct Tag { priv value: str }
+
+pub fn Tag.of(s: str) -> Tag fails { BlogError } {
+    let value = std.text.lower(s.trim())
+    if value.is_empty() || char_count(value) > MAX_TAG_CHARS { fail .BadTags }
+    Tag { value }
+}
+
+pub fn Tag.value(t: Tag) -> str { t.value.clone() }
+
+@derive(Eq, Show)
+pub struct Tags { priv items: Vec<Tag> }
+
+/// Drops repeats.
+pub fn Tags.of(names: Vec<str>) -> Tags fails { BlogError } {
+    let items: Vec<Tag> = []
+    for name in names {
+        let tag = Tag.of(name)?
+        if !items.contains(tag) { items.push(tag) }
+    }
+    if items.len() > MAX_TAGS { fail .BadTags }
+    items.sort()
+    Tags { items }
+}
+
+pub fn Tags.values(t: Tags) -> Vec<str> { [tag.value() for tag in t.items] }

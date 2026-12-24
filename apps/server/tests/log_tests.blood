@@ -1,0 +1,41 @@
+namespace blog_backend
+
+test "a 500 logs its cause, and nothing secret is ever logged" {
+    let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
+    let lines = log.Ring.Buffer.new(100)
+    defer lines.close()
+    provide { std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null, sql.sqlite.MemoryWith(migrations: all_migrations()) } {
+        provide { log.Ring(lines) } {
+            provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie) } {
+                provide { blog_backend.blog.Blog.Logged, blog_backend.auth.Auth.Logged } {
+                    provide { Api.Mounts, Api.App } {
+                        provide { RequestLog, http.Exchange.FromApp } {
+                            let server = http.TestServer.new()?
+                            let made = server.call(http.TestReq.post("/v1/auth/sign-up/email").body_json("{\"email\":\"ada@example.com\",\"name\":\"Ada\",\"password\":\"correct horse\"}"))
+                            assert made.status == 200
+                            let pair = std.text.split_once((made.header("Set-Cookie") ?? "").to_owned(), ";")?.before
+                            let token = std.text.split_once(pair, "=")?.after
+                            assert !made.body_text()?.contains(token)
+                            assert server.call(http.TestReq.get("/v1/auth/get-session?token=${token}").header("Cookie", pair)).status == 200
+                            let refused = server.call(http.TestReq.post("/v1/auth/sign-in/email").body_json("{\"email\":\"ada@example.com\",\"password\":\"wrong horse\"}"))
+                            assert refused.status == 401
+                            sql.exec_script("DROP TABLE post_tags; DROP TABLE posts")?
+                            let broken = server.get("/v1/blog/posts")
+                            assert broken.status == 500
+                            assert !broken.body_text()?.contains("sql")
+
+                            let text = ""
+                            for record in lines.snapshot() { text.push(log.format_jsonl(record)); text.push("\n") }
+                            assert text.contains("\"operation\":\"list_published\"") && text.contains("sql: Error.NotFound")
+                            assert text.contains("refused credentials")
+                            assert text.contains("\"method\":\"GET\",\"path\":\"/v1/auth/get-session\"")
+                            for secret in ["ada@example.com", "correct horse", "wrong horse", token] {
+                                assert !text.contains(secret)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

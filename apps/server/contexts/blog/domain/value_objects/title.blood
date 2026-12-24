@@ -1,0 +1,14 @@
+namespace blog_backend.blog
+
+priv const MAX_TITLE_CHARS: u64 = 200
+
+@derive(Eq, Show)
+pub struct Title { priv value: str }
+
+pub fn Title.of(s: str) -> Title fails { BlogError } {
+    let value = s.trim().clone()
+    if value.is_empty() || char_count(value) > MAX_TITLE_CHARS { fail .BadTitle }
+    Title { value }
+}
+
+pub fn Title.value(t: Title) -> str { t.value.clone() }

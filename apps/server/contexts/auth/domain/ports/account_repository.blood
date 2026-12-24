@@ -1,0 +1,7 @@
+namespace blog_backend.auth
+
+pub service AccountRepository {
+    fn add(account: Account) fails { AuthError }
+
+    fn find_password_account(user_id: blog_backend.shared.kernel.UserId) -> Option<Account> fails { AuthError }
+}

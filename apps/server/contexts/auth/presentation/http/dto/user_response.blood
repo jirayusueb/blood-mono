@@ -1,0 +1,4 @@
+namespace blog_backend.auth
+
+@derive(std.Json)
+pub struct UserResponse { pub id: u64, pub email: str, pub name: str }

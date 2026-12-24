@@ -1,0 +1,5 @@
+namespace blog_backend.blog
+
+pub fn identify_author(credentials: Credentials) -> blog_backend.shared.kernel.UserId needs { CurrentAuthor } fails { BlogError } {
+    CurrentAuthor.identify(credentials)? ?? fail .SignedOut
+}

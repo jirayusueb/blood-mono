@@ -1,0 +1,11 @@
+namespace blog_backend.blog
+
+/// `published_at` is RFC 3339.
+@derive(std.Json)
+pub struct PostSummaryResponse {
+    pub title: str,
+    pub slug: str,
+    pub tags: Vec<str>,
+    pub author_name: str,
+    pub published_at: str,
+}

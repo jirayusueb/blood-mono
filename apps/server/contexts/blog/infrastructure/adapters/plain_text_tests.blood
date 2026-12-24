@@ -1,0 +1,6 @@
+namespace blog_backend.blog
+
+test "plain text is what a reader sees, without Markdown's signs, links or tags" {
+    let text = plain_text(Markdown.of("# Big **news**\n\n- [site](https://hidden.example \"a > b\")\n\n`a < b && c`\n\n| x | y |\n|---|---|\n| 1 | 2 |")?)
+    assert std.text.join(std.text.split_whitespace(text), " ") == "Big news site a < b && c x y 1 2"
+}

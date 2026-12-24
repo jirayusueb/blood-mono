@@ -1,0 +1,14 @@
+namespace blog_backend.auth
+
+/// Leaves the session's end where it is: a caller that can't send the browser a new cookie would renew
+/// the session and let the cookie run out. `renew_session` is for the one that can.
+pub fn get_session(token: str) -> Option<SignedInOutput>
+    needs { UserDirectory, SessionRepository, std.sys.Clock }
+    fails { AuthError }
+{
+    let session_token = SessionToken.of(token)
+    match find_active_session(session_token)? {
+        .Some(active) => .Some(SignedInOutput.of(active.user, active.session, session_token)),
+        .None => .None,
+    }
+}

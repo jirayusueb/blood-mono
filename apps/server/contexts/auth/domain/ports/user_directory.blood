@@ -1,0 +1,13 @@
+namespace blog_backend.auth
+
+pub service UserDirectory {
+    /// Fails `BadEmail`, `BadName` or `EmailTaken` when refused.
+    fn register(email: str, name: str) -> AuthUser fails { AuthError }
+
+    /// `None` also when `email` isn't an address at all.
+    fn find_by_email(email: str) -> Option<AuthUser> fails { AuthError }
+
+    fn find(id: blog_backend.shared.kernel.UserId) -> Option<AuthUser> fails { AuthError }
+
+    fn unregister(id: blog_backend.shared.kernel.UserId) fails { AuthError }
+}

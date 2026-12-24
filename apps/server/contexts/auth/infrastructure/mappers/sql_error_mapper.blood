@@ -1,0 +1,5 @@
+namespace blog_backend.auth
+
+pub fn AuthError.of_sql(e: sql.Error) -> AuthError {
+    AuthError.Internal { detail: "sql: $e" }
+}

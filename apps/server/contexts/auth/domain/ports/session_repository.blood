@@ -1,0 +1,14 @@
+namespace blog_backend.auth
+
+pub service SessionRepository {
+    fn add(session: Session) fails { AuthError }
+
+    /// Finds expired sessions too.
+    fn find(fingerprint: str) -> Option<Session> fails { AuthError }
+
+    /// False when it is gone.
+    fn replace(session: Session) -> bool fails { AuthError }
+
+    /// False when it is gone already.
+    fn remove(fingerprint: str) -> bool fails { AuthError }
+}

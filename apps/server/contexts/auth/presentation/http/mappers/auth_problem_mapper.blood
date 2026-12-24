@@ -1,0 +1,19 @@
+namespace blog_backend.auth
+
+impl http.Problem for AuthError {
+    fn into_problem(move value: Self) -> http.ProblemDetails {
+        match value {
+            .InvalidCredentials => blog_backend.shared.kernel.problem(401, "invalid-credentials", "The email or the password is wrong."),
+            .BadPassword => blog_backend.shared.kernel.problem(400, "bad-password", "A password has 8 to 128 characters."),
+            .BadEmail => blog_backend.shared.kernel.problem(400, "bad-email", "This is not an email address."),
+            .BadName => blog_backend.shared.kernel.problem(400, "bad-name", "The name is blank or too long."),
+            .EmailTaken => blog_backend.shared.kernel.problem(409, "email-taken", "This email already belongs to a user."),
+            .BadCookieSettings { .. } | .Internal { .. } => http.ProblemDetails.from_status(500),
+        }
+    }
+}
+
+/// `@derive(http.Api)` asks for the status alone.
+impl http.Status for AuthError {
+    fn status(e: Self) -> u16 { http.Problem.into_problem(e.clone()).status ?? 500 }
+}

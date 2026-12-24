@@ -1,0 +1,4 @@
+namespace blog_backend.auth
+
+/// `renewed` says that the session now ends later, so the browser's cookie must too.
+pub struct RenewedSessionOutput { pub signed_in: SignedInOutput, pub renewed: bool }

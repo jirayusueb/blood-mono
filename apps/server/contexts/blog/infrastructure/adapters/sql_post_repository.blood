@@ -1,0 +1,105 @@
+namespace blog_backend.blog
+
+priv fn with_tags(row: PostRow) -> Post needs { sql.Db } fails { BlogError } {
+    let tags = sql"SELECT tag FROM post_tags WHERE post_id = ${row.id} ORDER BY tag".query_as<PostTagRow>() catch {
+        e => fail BlogError.of_sql(e),
+    }
+    row.to_post(tags)?
+}
+
+priv fn all_with_tags(rows: Vec<PostRow>) -> Vec<Post> needs { sql.Db } fails { BlogError } {
+    let posts: Vec<Post> = Vec.with_capacity(rows.len())
+    for row in rows { posts.push(with_tags(row)?) }
+    posts
+}
+
+priv fn maybe_with_tags(found: Option<PostRow>) -> Option<Post> needs { sql.Db } fails { BlogError } {
+    match found {
+        .Some(row) => .Some(with_tags(row)?),
+        .None => .None,
+    }
+}
+
+pub layer PostRepository.Sql: PostRepository needs { sql.Db } {
+
+    fn find(id: u64) -> Option<Post> fails { BlogError } {
+        let key = id.to_i64()
+        let found = sql"SELECT * FROM posts WHERE id = $key".query_opt<PostRow>() catch {
+            e => fail BlogError.of_sql(e),
+        }
+        maybe_with_tags(found)?
+    }
+
+    fn find_by_slug(slug: Slug) -> Option<Post> fails { BlogError } {
+        let wanted = slug.value()
+        let found = sql"SELECT * FROM posts WHERE slug = $wanted".query_opt<PostRow>() catch {
+            e => fail BlogError.of_sql(e),
+        }
+        maybe_with_tags(found)?
+    }
+
+    fn find_published(tag: Option<Tag>, request: blog_backend.shared.kernel.PageRequest) -> blog_backend.shared.kernel.Page<Post> fails { BlogError } {
+        let rows = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<PostRow> {
+            match tag {
+                .Some(t) => published_rows_tagged(tx, t.value(), request)?,
+                .None => published_rows(tx, request)?,
+            }
+        }) catch { e => fail BlogError.of_sql(e) }
+        blog_backend.shared.kernel.Page.of(all_with_tags(rows)?, request, { post =>
+            blog_backend.shared.kernel.Cursor { sort_key: (post.published_at() ?? post.updated_at()).ns, id: post.id() }
+        })
+    }
+
+    fn find_by_author(author: blog_backend.shared.kernel.UserId, request: blog_backend.shared.kernel.PageRequest) -> blog_backend.shared.kernel.Page<Post> fails { BlogError } {
+        let rows = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<PostRow> {
+            author_rows(tx, author.value().to_i64(), request)?
+        }) catch { e => fail BlogError.of_sql(e) }
+        blog_backend.shared.kernel.Page.of(all_with_tags(rows)?, request, { post =>
+            blog_backend.shared.kernel.Cursor { sort_key: post.updated_at().ns, id: post.id() }
+        })
+    }
+
+    fn add(new: NewPost) -> Post fails { BlogError } {
+        let id = sql.tx_write(|mut tx: sql.Tx| -> i64 {
+            let id = tx.scalar<i64>(sql"INSERT INTO posts (author_id, title, slug, content, status, created_at, updated_at) VALUES (${new.author.value().to_i64()}, ${new.title.value()}, ${new.slug.value()}, ${new.content.value()}, 'draft', ${new.created_at.ns}, ${new.created_at.ns}) RETURNING id")?
+            for tag in new.tags.values() {
+                let _ = tx.exec(sql"INSERT INTO post_tags (post_id, tag) VALUES ($id, $tag)")?
+            }
+            id
+        }) catch { e => fail BlogError.of_sql(e) }
+        Post.draft(id.to_u64(), new)
+    }
+
+    fn replace(post: Post) -> bool fails { BlogError } {
+        let id = post.id().to_i64()
+        let published_at: Option<i64> = match post.published_at() {
+            .Some(at) => .Some(at.ns),
+            .None => .None,
+        }
+        let public_since: Option<i64> = if post.is_public() { published_at } else { .None }
+        let tags = std.text.join(post.tags().values(), " ")
+        sql.tx_write(|mut tx: sql.Tx| -> bool {
+            let changed = tx.exec(sql"UPDATE posts SET title = ${post.title().value()}, slug = ${post.slug().value()}, content = ${post.content().value()}, status = ${post.status().to_column()}, published_at = $published_at, updated_at = ${post.updated_at().ns} WHERE id = $id")?
+            if changed > 0 {
+                let _ = tx.exec(sql"DELETE FROM post_tags WHERE post_id = $id")?
+                for tag in post.tags().values() {
+                    let _ = tx.exec(sql"INSERT INTO post_tags (post_id, tag, public_since) VALUES ($id, $tag, $public_since)")?
+                }
+                let _ = tx.exec(sql"DELETE FROM post_search WHERE rowid = $id")?
+                if post.is_public() {
+                    let _ = tx.exec(sql"INSERT INTO post_search (rowid, title, tags, content) VALUES ($id, ${search_text(post.title().value())}, ${search_text(tags)}, ${search_text(plain_text(post.content()))})")?
+                }
+            }
+            changed > 0
+        }) catch { e => fail BlogError.of_sql(e) }
+    }
+
+    fn remove(id: u64) -> bool fails { BlogError } {
+        let key = id.to_i64()
+        sql.tx_write(|mut tx: sql.Tx| -> bool {
+            let _ = tx.exec(sql"DELETE FROM post_tags WHERE post_id = $key")?
+            let _ = tx.exec(sql"DELETE FROM post_search WHERE rowid = $key")?
+            tx.exec(sql"DELETE FROM posts WHERE id = $key")? > 0
+        }) catch { e => fail BlogError.of_sql(e) }
+    }
+}

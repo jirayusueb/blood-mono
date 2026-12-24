@@ -1,0 +1,10 @@
+namespace blog_backend.blog
+
+/// A new post has no `holder` yet. Two authors can still pass at the same moment; the repository then
+/// refuses the second one.
+pub fn ensure_slug_free(slug: Slug, holder: Option<u64>) needs { PostRepository } fails { BlogError } {
+    match PostRepository.find_by_slug(slug)? {
+        .Some(post) => if holder != .Some(post.id()) { fail .SlugTaken },
+        .None => {},
+    }
+}

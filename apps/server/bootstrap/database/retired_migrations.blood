@@ -1,0 +1,15 @@
+namespace blog_backend
+
+/// Migrations of contexts that are gone. Databases out there have applied them, so they stay in the
+/// history exactly as they shipped, and the tables they made keep their rows.
+///
+/// Version 1 says `IF NOT EXISTS` because databases from before migrations already have the table.
+pub fn retired_migrations() -> Vec<sql.Migration> {
+    [
+        sql.Migration {
+            version: 1,
+            name: "create_todos",
+            up: "CREATE TABLE IF NOT EXISTS todos (id INTEGER PRIMARY KEY, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)",
+        },
+    ]
+}

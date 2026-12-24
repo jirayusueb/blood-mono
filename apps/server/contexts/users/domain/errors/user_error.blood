@@ -1,0 +1,10 @@
+namespace blog_backend.users
+
+@derive(Eq, Show)
+pub enum UserError {
+    BadEmail,
+    BadName,
+    EmailTaken,
+    Missing(blog_backend.shared.kernel.UserId),
+    Internal { detail: str },
+}

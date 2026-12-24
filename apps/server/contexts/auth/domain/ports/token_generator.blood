@@ -1,0 +1,5 @@
+namespace blog_backend.auth
+
+pub service TokenGenerator {
+    fn generate() -> SessionToken fails { AuthError }
+}

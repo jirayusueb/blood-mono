@@ -1,0 +1,41 @@
+namespace blog_backend.blog
+
+priv const MAX_SLUG_CHARS: u64 = 100
+
+@derive(Eq, Show)
+pub struct Slug { priv value: str }
+
+/// A slug cleans up to itself, so this reads titles, typed slugs and stored ones alike.
+pub fn Slug.of(s: str) -> Slug fails { BlogError } {
+    let value: str = ""
+    let gap = false
+    for c in std.text.lower(s).chars() {
+        if is_latin_accent(c) { continue }
+        if !belongs_to_word(c) {
+            gap = true
+            continue
+        }
+        if gap && !value.is_empty() { value.push("-") }
+        gap = false
+        std.text.push_char(mut value, c)
+    }
+    if value.is_empty() || char_count(value) > MAX_SLUG_CHARS { fail .BadSlug }
+    Slug { value }
+}
+
+pub fn Slug.value(s: Slug) -> str { s.value.clone() }
+
+/// Thai writes some vowels and every tone as marks, which Unicode doesn't count as letters. Without
+/// them เริ่มต้น would break into เริ-มต-น.
+priv fn belongs_to_word(c: std.text.Char) -> bool {
+    std.text.is_alphanumeric(c) || is_thai_mark(c)
+}
+
+priv fn is_thai_mark(c: std.text.Char) -> bool {
+    (c >= 0x0E31 && c <= 0x0E3A) || (c >= 0x0E47 && c <= 0x0E4E)
+}
+
+/// An accent stored apart from its letter. Dropping it keeps `café` one word.
+priv fn is_latin_accent(c: std.text.Char) -> bool {
+    c >= 0x0300 && c <= 0x036F
+}

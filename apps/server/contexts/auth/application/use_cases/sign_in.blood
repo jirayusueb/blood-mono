@@ -1,0 +1,21 @@
+namespace blog_backend.auth
+
+/// Every mismatch fails the same `InvalidCredentials`, and an unknown email costs a hash too, so
+/// neither the answer nor its timing says which emails exist.
+pub fn sign_in(input: SignInInput) -> SignedInOutput
+    needs { UserDirectory, AccountRepository, SessionRepository, PasswordHasher, TokenGenerator, std.sys.Clock }
+    fails { AuthError }
+{
+    let password = Password.of(input.password) catch {
+        AuthError.BadPassword => fail .InvalidCredentials,
+        _ => ?,
+    }
+    if UserDirectory.find_by_email(input.email)? is .Some(user) {
+        if AccountRepository.find_password_account(user.id)? is .Some(account) {
+            if !PasswordHasher.matches(password, account.password_hash())? { fail .InvalidCredentials }
+            return start_session(user)?
+        }
+    }
+    let _ = PasswordHasher.hash(password)?
+    fail .InvalidCredentials
+}

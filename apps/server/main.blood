@@ -1,0 +1,29 @@
+/// The composition root. The database is the SQLite file at `BLOG_DB` (default `blog.db` in the working
+/// directory); `bootstrap/settings.blood` reads the other environment variables.
+namespace blog_backend
+
+pub fn main() fails { std.sys.IoError, http.RouteConflict, sql.Error, BadSetting, blog_backend.auth.AuthError } {
+    provide { std.sys.Host, std.Log.Null } {
+        let path = std.sys.Env.var("BLOG_DB") ?? "blog.db"
+        let origins = web_origins()
+        let cookie = session_cookie()?
+        provide { log.Stderr(log_config()?), sql.sqlite.Open(path, .{}) } {
+            let applied = sql.migrate(all_migrations())?
+            // Each step wraps the one before it, so requests travel from the last to the first.
+            provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie) } {
+                provide { blog_backend.blog.Blog.Logged, blog_backend.auth.Auth.Logged } {
+                    provide { Api.Mounts, Api.App } {
+                        provide { ProblemAnswers } {
+                            provide { WebEdge(move origins) } {
+                                provide { RequestLog } {
+                                    std.Log.info("listening on http://localhost:8080", [.Str("db", path), .Uint("migrations_applied", applied)])
+                                    http.serve(8080)?
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

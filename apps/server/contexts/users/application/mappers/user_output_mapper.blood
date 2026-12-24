@@ -1,0 +1,5 @@
+namespace blog_backend.users
+
+pub fn UserOutput.of(user: User) -> UserOutput {
+    UserOutput { id: user.id(), email: user.email().value(), name: user.name().value() }
+}

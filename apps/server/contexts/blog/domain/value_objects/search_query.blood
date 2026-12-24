@@ -1,0 +1,18 @@
+namespace blog_backend.blog
+
+priv const MAX_QUERY_CHARS: u64 = 100
+
+@derive(Eq, Show)
+pub struct SearchQuery { priv value: str }
+
+/// Without a letter or a digit there is nothing to look for.
+pub fn SearchQuery.of(s: str) -> SearchQuery fails { BlogError } {
+    let value = s.trim().clone()
+    if char_count(value) > MAX_QUERY_CHARS { fail .BadSearch }
+    for c in value.chars() {
+        if std.text.is_alphanumeric(c) { return SearchQuery { value } }
+    }
+    fail .BadSearch
+}
+
+pub fn SearchQuery.value(q: SearchQuery) -> str { q.value.clone() }

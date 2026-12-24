@@ -1,0 +1,6 @@
+namespace blog_backend.auth
+
+/// Without the token: it travels in the `HttpOnly` cookie alone, out of reach of page scripts.
+/// `expires_at` is RFC 3339.
+@derive(std.Json)
+pub struct SessionResponse { pub expires_at: str }

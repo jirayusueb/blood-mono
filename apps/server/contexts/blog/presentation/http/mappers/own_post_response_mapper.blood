@@ -1,0 +1,17 @@
+namespace blog_backend.blog
+
+pub fn OwnPostResponse.of(output: OwnPostOutput) -> OwnPostResponse {
+    OwnPostResponse {
+        id: output.id,
+        title: output.title.clone(),
+        slug: output.slug.clone(),
+        content: output.content.clone(),
+        tags: output.tags.clone(),
+        status: output.status.clone(),
+        published_at: match output.published_at {
+            .Some(at) => .Some(std.time.format_rfc3339(at)),
+            .None => .None,
+        },
+        updated_at: std.time.format_rfc3339(output.updated_at),
+    }
+}

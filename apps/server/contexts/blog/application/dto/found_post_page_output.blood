@@ -1,0 +1,4 @@
+namespace blog_backend.blog
+
+@derive(Eq, Show)
+pub struct FoundPostPageOutput { pub posts: Vec<FoundPostOutput>, pub next: Option<blog_backend.shared.kernel.Cursor> }

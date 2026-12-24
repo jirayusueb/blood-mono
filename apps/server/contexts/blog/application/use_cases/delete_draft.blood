@@ -1,0 +1,7 @@
+namespace blog_backend.blog
+
+pub fn delete_draft(input: OwnPostInput) needs { PostRepository } fails { BlogError } {
+    let post = load_own_post(input)?
+    post.ensure_deletable()?
+    if !PostRepository.remove(post.id())? { fail .Missing }
+}

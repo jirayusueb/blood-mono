@@ -1,0 +1,11 @@
+namespace blog_backend.blog
+
+pub fn PostSummaryResponse.of(output: PostSummaryOutput) -> PostSummaryResponse {
+    PostSummaryResponse {
+        title: output.title.clone(),
+        slug: output.slug.clone(),
+        tags: output.tags.clone(),
+        author_name: output.author_name.clone(),
+        published_at: std.time.format_rfc3339(output.published_at),
+    }
+}

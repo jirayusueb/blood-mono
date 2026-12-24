@@ -1,0 +1,12 @@
+namespace blog_backend.shared.kernel
+
+test "a cursor survives the trip to a client and back" {
+    let cursor = Cursor { sort_key: 1798090438901000001, id: 42 }
+    assert Cursor.of_text(cursor.to_text())? == cursor
+}
+
+test "text that is not a cursor is refused" {
+    for text in ["", "!", "MQ", "MS4tMg", "eC4x", "OTk5OTk5OTk5OTk5OTk5OTk5OTk5LjE"] {
+        assert (try Cursor.of_text(text)) is .Err(http.Answered { .. })
+    }
+}

@@ -1,0 +1,11 @@
+namespace blog_backend.blog
+
+@derive(std.Json)
+pub struct PublishedPostResponse {
+    pub title: str,
+    pub slug: str,
+    pub tags: Vec<str>,
+    pub author_name: str,
+    pub published_at: str,
+    pub html: str,
+}

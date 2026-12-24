@@ -1,0 +1,4 @@
+namespace blog_backend.auth
+
+/// No `Show`, so the password can't end up in a log by accident.
+pub struct SignInInput { pub email: str, pub password: str }

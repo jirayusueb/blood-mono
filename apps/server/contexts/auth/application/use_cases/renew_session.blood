@@ -1,0 +1,17 @@
+namespace blog_backend.auth
+
+pub fn renew_session(token: str) -> Option<RenewedSessionOutput>
+    needs { UserDirectory, SessionRepository, std.sys.Clock }
+    fails { AuthError }
+{
+    let session_token = SessionToken.of(token)
+    let .Some(active) = find_active_session(session_token)? else { return .None }
+    let now = std.sys.Clock.wall()
+    if !active.session.is_due_for_renewal(now) {
+        return .Some(RenewedSessionOutput { signed_in: SignedInOutput.of(active.user, active.session, session_token), renewed: false })
+    }
+    let session = active.session.renew(now)
+    // Signed out meanwhile.
+    if !SessionRepository.replace(session)? { return .None }
+    .Some(RenewedSessionOutput { signed_in: SignedInOutput.of(active.user, session, session_token), renewed: true })
+}

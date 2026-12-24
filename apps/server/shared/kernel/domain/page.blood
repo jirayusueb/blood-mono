@@ -1,0 +1,34 @@
+namespace blog_backend.shared.kernel
+
+pub const PAGE_SIZE: u64 = 20
+
+/// The last row of a page, by what a list is sorted on: a number, such as a time in nanoseconds or a
+/// search score, then the id for rows that share one.
+/// The next page starts right after it, so rows added meanwhile neither repeat nor hide any.
+@derive(Eq, Show, Copy)
+pub struct Cursor { pub sort_key: i64, pub id: u64 }
+
+@derive(Eq, Show, Copy)
+pub struct PageRequest { pub after: Option<Cursor>, pub size: u64 }
+
+pub fn PageRequest.of(after: Option<Cursor>) -> PageRequest { PageRequest { after, size: PAGE_SIZE } }
+
+/// For lists sorted from the highest key down: with no cursor, a place before every row.
+pub fn PageRequest.start(request: PageRequest) -> Cursor {
+    request.after ?? Cursor { sort_key: std.i64.MAX, id: std.i64.MAX.to_u64() }
+}
+
+/// One row more than a page holds tells whether another page follows.
+pub fn PageRequest.rows_to_read(request: PageRequest) -> u64 { request.size + 1 }
+
+/// `next` is `None` on the last page.
+@derive(Eq, Show)
+pub struct Page<T> { pub items: Vec<T>, pub next: Option<Cursor> }
+
+/// `rows` are the `rows_to_read` ones; `cursor_of` says where a row stands in the list.
+pub fn Page.of<T>(move rows: Vec<T>, request: PageRequest, cursor_of: |T| -> Cursor) -> Page<T> {
+    if rows.len() <= request.size { return Page { items: rows, next: .None } }
+    rows.truncate(request.size)
+    let next = cursor_of(rows[request.size - 1])
+    Page { items: rows, next: .Some(next) }
+}
