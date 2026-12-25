@@ -21,21 +21,55 @@ mermaid.initialize({
   timeline: { leftMargin: 50 },
 })
 
+/** As in `diagram.css`. */
+const DATE_FONT_PIXELS = 12
+
 /** What an author may set about it, which then stays as it is. */
 const AUTHOR_SIZES = /leftPadding|sectionFontSize|useWidth/
 
-/** Mermaid draws a long section name over the bars, so they start further right, in a chart that much wider. */
-const withRoomForSections = (source: string) => {
-  if (!/^\s*gantt\b/m.test(source) || AUTHOR_SIZES.test(source)) return source
-  const names = [...source.matchAll(/^[ \t]*section[ \t]+(.+)$/gm)].flatMap(([, name = '']) => name.split(/<br\s*\/?>/))
+const penFor = (pixels: number) => {
   const pen = document.createElement('canvas').getContext('2d')
-  if (names.length === 0 || pen === null) return source
-  pen.font = `${SECTION_FONT_PIXELS}px ${getComputedStyle(document.body).fontFamily}`
+  if (pen !== null) pen.font = `${pixels}px ${getComputedStyle(document.body).fontFamily}`
+  return pen
+}
+
+/** Mermaid writes a date at every line of a Gantt chart, also when they run into each other. Such a line has none. */
+const withoutCrowdedDates = (svg: string) => {
+  const pen = penFor(DATE_FONT_PIXELS)
+  let lineBefore = 0
+  let free = 0
+  return svg.replace(
+    /(<g class="tick"[^>]*><line x1="([\d.]+)"[^>]*>(?:<\/line>)?<text[^>]*>)([^<]*)(?=<\/text>)/g,
+    (whole, start: string, x: string, date: string) => {
+      const line = Number(x)
+      // Dates above the chart, which an author can ask for, start again from the left.
+      if (line < lineBefore) free = 0
+      lineBefore = line
+      const half = (pen?.measureText(date).width ?? 0) / 2
+      if (line - half < free) return start
+      free = line + half + 8
+      return whole
+    },
+  )
+}
+
+/** Mermaid draws a long section name over the bars, so they start further right, in a chart that much wider. */
+const roomForSections = (source: string) => {
+  if (!/^\s*gantt\b/m.test(source) || AUTHOR_SIZES.test(source)) return undefined
+  const names = [...source.matchAll(/^[ \t]*section[ \t]+(.+)$/gm)].flatMap(([, name = '']) => name.split(/<br\s*\/?>/))
+  const pen = penFor(SECTION_FONT_PIXELS)
+  if (names.length === 0 || pen === null) return undefined
   const widest = Math.max(...names.map((name) => pen.measureText(name.trim()).width))
   const leftPadding = Math.max(LEAST_SECTION_WIDTH, Math.ceil(widest) + 24)
-  const useWidth = GANTT_WIDTH + leftPadding - LEAST_SECTION_WIDTH
-  return `${source}\n%%{init: ${JSON.stringify({ gantt: { leftPadding, useWidth } })}}%%`
+  return { leftPadding, useWidth: GANTT_WIDTH + leftPadding - LEAST_SECTION_WIDTH }
 }
+
+/**
+ * The last settings win. A theme the author names would colour the shapes but not the words, which follow the
+ * reader's theme, so it is put back.
+ */
+const withOurSettings = (source: string) =>
+  `${source}\n%%{init: ${JSON.stringify({ theme: 'base', gantt: roomForSections(source) })}}%%`
 
 let drawn = 0
 
@@ -47,8 +81,8 @@ const LEAST_SCALE = 0.8
  * and `id` give the same SVG; no two on a page may share an `id`.
  */
 export const drawDiagram = async (source: string, id = `diagram-${(drawn += 1)}`) => {
-  const { svg } = await mermaid.render(id, withRoomForSections(source))
-  return svg
+  const { svg } = await mermaid.render(id, withOurSettings(source))
+  return withoutCrowdedDates(svg)
     .replace(/^<svg [^>]*/, (root) => {
       // A picture hides what is in it, so one with links is a group.
       const role = svg.includes('<a ') ? root.replace('role="img"', 'role="group"') : root

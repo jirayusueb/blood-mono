@@ -29,7 +29,7 @@ export const MarkdownEditor = Mount.makeStream(
   (node: HTMLElement, first, changes) =>
     Stream.callback<EditorReport>((queue) =>
       Effect.gen(function* () {
-        const { createMarkdownEditor, keepsMeaning, looksTheSameToReaders } = yield* Effect.tryPromise(
+        const { createMarkdownEditor, keepsMeaning, looksTheSameToReaders, readyToWrite } = yield* Effect.tryPromise(
           () => import('./create-editor'),
         )
         // What the editor itself last said comes back as an argument, and must not reset the cursor.
@@ -61,6 +61,7 @@ export const MarkdownEditor = Mount.makeStream(
           Queue.offerUnsafe(queue, { _tag: 'Unsafe' })
           return yield* Effect.never
         }
+        readyToWrite(editor)
         const text = editor.view.dom
 
         // A label's click reaches only the browser's own fields.
@@ -81,6 +82,7 @@ export const MarkdownEditor = Mount.makeStream(
             known = content
             editor.commands.setContent(content, { contentType: 'markdown', emitUpdate: false })
             if (!keepsMeaning(editor, content)) Queue.offerUnsafe(queue, { _tag: 'Unsafe' })
+            readyToWrite(editor)
           }
           if (isAtFault && !wasAtFault) focus()
           wasAtFault = isAtFault

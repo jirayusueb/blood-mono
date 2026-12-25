@@ -23,7 +23,8 @@ export const Callout = Node.create({
       renderHTML: ({ kind }: { kind?: CalloutKind }) => ({ 'data-kind': kind }),
     },
   }),
-  parseHTML: () => [{ tag: 'div.callout' }],
+  // A published post names the kind in words too.
+  parseHTML: () => [{ tag: 'div.callout' }, { tag: '.callout-title', ignore: true, priority: 60 }],
   renderHTML: ({ HTMLAttributes }) => ['div', mergeAttributes({ class: 'callout' }, HTMLAttributes), 0],
 
   markdownTokenizer: {
@@ -37,7 +38,7 @@ export const Callout = Node.create({
         type: 'callout',
         raw,
         kind: kind.toLowerCase(),
-        tokens: lexer.blockTokens(quoted.replace(/^ {0,3}> ?/gm, '')),
+        tokens: lexer.blockTokens(quoted.replace(/^ {0,3}> ?/gm, '').replace(/^\s*\n/, '')),
       }
     },
   },
@@ -47,7 +48,9 @@ export const Callout = Node.create({
   },
   renderMarkdown: (node, helpers) => {
     const text = helpers.renderChildren(node.content ?? [], '\n\n')
-    const lines = [`[!${String(node.attrs?.kind).toUpperCase()}]`, ...text.split('\n')]
+    // Only a paragraph may stand right under the name; anything else would be read as part of its line.
+    const gap = node.content?.[0]?.type === 'paragraph' ? [] : ['']
+    const lines = [`[!${String(node.attrs?.kind).toUpperCase()}]`, ...gap, ...text.split('\n')]
     return lines.map((line) => (line === '' ? '>' : `> ${line}`)).join('\n')
   },
 

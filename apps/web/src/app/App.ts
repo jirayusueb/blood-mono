@@ -15,6 +15,7 @@ import { lastKnown } from '@/shared/lib/last-known'
 import { shortcut } from '@/shared/lib/shortcut'
 import { EmptyPage } from '@/shared/ui/empty-state'
 import { ErrorAlert } from '@/shared/ui/error-alert'
+import { FocusNewPage } from './focus-new-page'
 import { ForAuthor } from './for-author'
 import { SiteFooter } from './layout/site-footer'
 import { SiteHeader } from './layout/site-header'
@@ -125,8 +126,10 @@ export const App = Html.component({
       SignedOut: ($) => $.evolve({ author: null }),
       FailedSignOut: ($, { reason }) => $.evolve({ error: reason }),
     },
-    subscriptions: ({ model }) => [
+    subscriptions: ({ model, queries }) => [
       Router.subscription(AppRoute, model.route, (route) => Message.ChangedRoute({ route })),
+      // An author's page is only a placeholder until then, too short to scroll back to where the reader was.
+      isForAuthor(model.route) && model.author === null && AsyncResult.isInitial(queries.user) && Router.unsettled,
       HtmlSubscription.keySequences(shortcut('k', 'า', Message.OpenedSearch())),
     ],
     head: ({ model: { route, author, wasSignedIn }, queries }) => [
@@ -173,31 +176,34 @@ export const App = Html.component({
           onSignOut: Message.ClickedSignOut(),
         }),
         error !== null && ErrorAlert(h, error),
-        h.main.class('flex-1').children(
-          AppRoute.match(route, {
-            Home: (route) => HomePage(h, { key, fallback: crashed, props: { route } }),
-            Post: ({ params }) => PostPage(h, { key, fallback: crashed, props: { slug: params.slug } }),
-            SignIn: () => SignInPage(h, { key, fallback: crashed, onEmit: { SignedIn: () => Message.SignedIn() } }),
-            MyPosts: () =>
-              forAuthor(MyPostsPlaceholder(h), ({ id }) =>
-                MyPostsPage(h, { key: `${key}#${id}`, fallback: crashed, props: { authorId: id } }),
-              ),
-            NewPost: ({ search }) =>
-              forAuthor(PostEditorPlaceholder(h, 'New post'), ({ id }) =>
-                PostEditorPage(h, { key: `${key}#${id}`, fallback: crashed, props: { id: search.post ?? null } }),
-              ),
-            EditPost: ({ params }) =>
-              forAuthor(PostEditorPlaceholder(h, 'Edit post'), ({ id }) =>
-                PostEditorPage(h, { key: `${key}#${id}`, fallback: crashed, props: { id: params.id } }),
-              ),
-            NotFound: () =>
-              EmptyPage(h, {
-                title: 'There is nothing here',
-                text: 'The address may be mistyped, or the page has moved.',
-                action: allPosts(),
-              }),
-          }),
-        ),
+        h.main
+          .class('flex-1 outline-none')
+          .onMount(FocusNewPage({ path: key }))
+          .children(
+            AppRoute.match(route, {
+              Home: (route) => HomePage(h, { key, fallback: crashed, props: { route } }),
+              Post: ({ params }) => PostPage(h, { key, fallback: crashed, props: { slug: params.slug } }),
+              SignIn: () => SignInPage(h, { key, fallback: crashed, onEmit: { SignedIn: () => Message.SignedIn() } }),
+              MyPosts: () =>
+                forAuthor(MyPostsPlaceholder(h), ({ id }) =>
+                  MyPostsPage(h, { key: `${key}#${id}`, fallback: crashed, props: { authorId: id } }),
+                ),
+              NewPost: ({ search }) =>
+                forAuthor(PostEditorPlaceholder(h, 'New post'), ({ id }) =>
+                  PostEditorPage(h, { key: `${key}#${id}`, fallback: crashed, props: { id: search.post ?? null } }),
+                ),
+              EditPost: ({ params }) =>
+                forAuthor(PostEditorPlaceholder(h, 'Edit post'), ({ id }) =>
+                  PostEditorPage(h, { key: `${key}#${id}`, fallback: crashed, props: { id: params.id } }),
+                ),
+              NotFound: () =>
+                EmptyPage(h, {
+                  title: 'There is nothing here',
+                  text: 'The address may be mistyped, or the page has moved.',
+                  action: allPosts(),
+                }),
+            }),
+          ),
         SiteFooter(h),
         TabBar(h, {
           route,

@@ -1,4 +1,5 @@
 import { CodeBlock } from '@tiptap/extension-code-block'
+import { Fragment } from '@tiptap/pm/model'
 import { createHighlightPlugin, type Parser } from 'prosemirror-highlight'
 import { createParser } from 'prosemirror-highlight/shiki'
 import { element } from '@/shared/lib/build-element'
@@ -43,6 +44,20 @@ const languageOptions = () => [
 
 /** A code block with its language, a copy button and, for Mermaid, its drawing below. */
 export const CodeBlockWithBar = CodeBlock.extend({
+  // In a published post there is more around the code, and a drawing in place of a diagram's.
+  parseHTML() {
+    return [
+      ...(this.parent?.() ?? []),
+      {
+        tag: '.diagram[data-source]',
+        getAttrs: () => ({ language: 'mermaid' }),
+        getContent: (drawing, schema) => Fragment.from(schema.text((drawing as HTMLElement).dataset.source ?? '')),
+      },
+      { tag: '.code-block-bar', ignore: true },
+      { tag: '.diagram-source', ignore: true },
+    ]
+  },
+
   renderMarkdown: (node) => {
     const code = (node.content ?? []).map(({ text }) => text ?? '').join('')
     const fence = fenceFor(code, 3)

@@ -1,6 +1,7 @@
 import { type Editor, Extension } from '@tiptap/core'
 import { TableCell, TableHeader } from '@tiptap/extension-table'
-import { Plugin, TextSelection } from '@tiptap/pm/state'
+import { type EditorState, Plugin, TextSelection } from '@tiptap/pm/state'
+import type { EditorView } from '@tiptap/pm/view'
 import { isInTable, nextCell, selectionCell } from '@tiptap/pm/tables'
 
 // A cell in Markdown is one line of text.
@@ -50,23 +51,56 @@ const splitSpans = (table: HTMLTableElement) => {
   })
 }
 
-/** Puts all that a pasted cell holds on one line. The rest of it would be pushed into cells of its own. */
-const withPlainCells = (html: string) => {
-  if (!/<t[dh]\b/i.test(html)) return html
+/** Puts all that a pasted cell holds on one line. The rest of it would be pushed out, and cut the table in two. */
+const onOneLine = (cell: Element) => {
+  cell.querySelectorAll('br, hr').forEach((line) => line.replaceWith(' '))
+  cell.querySelectorAll('img').forEach((image) => {
+    const address = /^https?:/i.test(image.src) ? image.src : ''
+    const link = cell.ownerDocument.createElement('a')
+    link.href = address
+    link.textContent = image.alt || address
+    image.replaceWith(' ', address === '' || image.closest('a') !== null ? link.textContent : link, ' ')
+  })
+  cell.querySelectorAll(BLOCKS).forEach((block) => block.replaceWith(' ', ...block.childNodes, ' '))
+}
+
+const withPlainCells = (html: string, { state }: EditorView) => {
+  const hasCells = /<t[dh]\b/i.test(html)
+  if (!hasCells && !isInTable(state)) return html
   const { body } = new DOMParser().parseFromString(html, 'text/html')
   body.querySelectorAll('table').forEach(splitSpans)
-  for (const cell of body.querySelectorAll('td, th')) {
-    cell.querySelectorAll('br').forEach((br) => br.replaceWith(' '))
-    cell.querySelectorAll(BLOCKS).forEach((block) => block.replaceWith(' ', ...block.childNodes, ' '))
-  }
+  if (hasCells) body.querySelectorAll('td, th').forEach(onOneLine)
+  else onOneLine(body)
   return body.innerHTML
+}
+
+/** A table in Markdown has one row of heads, its first. Any other would look different to readers. */
+const headsInFirstRow = (state: EditorState) => {
+  const { tr, schema } = state
+  state.doc.descendants((table, tablePosition) => {
+    if (table.type.name !== 'table') return !table.isTextblock
+    table.forEach((row, rowOffset, rowIndex) => {
+      const type = rowIndex === 0 ? schema.nodes.tableHeader : schema.nodes.tableCell
+      row.forEach((cell, cellOffset) => {
+        if (cell.type !== type) tr.setNodeMarkup(tablePosition + rowOffset + cellOffset + 2, type, cell.attrs)
+      })
+    })
+    return false
+  })
+  return tr.docChanged ? tr : null
 }
 
 /** Enter goes to the cell below, and makes a row for it after the last. */
 export const CellKeys = Extension.create({
   name: 'cellKeys',
   priority: 1000,
-  addProseMirrorPlugins: () => [new Plugin({ props: { transformPastedHTML: withPlainCells } })],
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      props: { transformPastedHTML: withPlainCells },
+      appendTransaction: (transactions, _before, state) =>
+        transactions.some(({ docChanged }) => docChanged) ? headsInFirstRow(state) : null,
+    }),
+  ],
   addKeyboardShortcuts() {
     const stay = () => isInTable(this.editor.state)
     return {

@@ -1,6 +1,6 @@
 import { Layer, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
-import { Component, Head, UiSchema } from 'effect/ui'
+import { Component, Head, Router, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Blog, explain } from '@/shared/api'
 import { AppRoute } from '@/shared/config'
@@ -60,6 +60,8 @@ export const HomePage = Html.component({
     head: ({ props }) => [
       Head.title(props.route.search.tag === undefined ? 'Posts' : `Posts tagged ${props.route.search.tag}`),
     ],
+    // A list still on its way is too short to scroll back to where the reader was.
+    subscriptions: ({ queries }) => [AsyncResult.isInitial(queries.posts) && Router.unsettled],
     view: (h) => {
       const { tag } = h.props.route.search
 

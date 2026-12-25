@@ -5,7 +5,7 @@ import { FileTextIcon, SearchIcon, SquarePenIcon } from '@/shared/lib/icons'
 import { currentIn, menu, type MenuEntry } from './menu'
 
 const tabClass =
-  'text-muted-foreground active:text-link aria-[current]:text-link aria-expanded:text-link relative flex h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium focus-visible:-outline-offset-4 before:absolute before:inset-x-8 before:top-0 aria-[current]:before:border-t-2 aria-expanded:before:border-t-2'
+  'text-muted-foreground active:text-link aria-[current]:text-link aria-expanded:text-link relative flex h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium focus-visible:-outline-offset-4 before:absolute before:inset-x-1/4 before:top-0 aria-[current]:before:border-t-2 aria-expanded:before:border-t-2'
 
 /** The menu on a phone, under the thumb. */
 export const TabBar = <M>(

@@ -126,7 +126,7 @@ export const ContentField = (h: H, model: PostFormModel) => {
     .key('content')
     .class('flex flex-col gap-2')
     .children(
-      h.div.class('flex items-center justify-between').children(
+      h.div.class('flex flex-wrap items-center justify-between gap-x-4').children(
         Label(h).attr('for', h.id('content')).children('Content'),
         h.button
           .class('inline-link text-meta tap-area cursor-pointer')

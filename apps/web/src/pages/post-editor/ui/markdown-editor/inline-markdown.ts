@@ -1,4 +1,5 @@
 import type { JSONContent } from '@tiptap/core'
+import { addressCanFollow } from './backend-markdown'
 import { addressInMarkdown, titleInMarkdown } from './markdown-address'
 
 const DELIMITERS = { bold: '**', italic: '*', strike: '~~' } as const
@@ -40,7 +41,13 @@ const codeInMarkdown = (code: string) => {
 
 const markOf = (node: JSONContent, type: string) => node.marks?.find((mark) => mark.type === type)
 
-const piecesOf = (nodes: ReadonlyArray<JSONContent>, isLink: boolean, lineBreak: string) => {
+/** What stands before the next piece in Markdown. Marks that end there leave an asterisk or a tilde. */
+const endOf = (piece: Piece | undefined, before: string) => {
+  if (piece === undefined) return before
+  return piece.marks.size > 0 && isLetter(piece.text) ? '*' : piece.written
+}
+
+const piecesOf = (nodes: ReadonlyArray<JSONContent>, isLink: boolean, lineBreak: string, before: string) => {
   const pieces: Array<Piece> = []
   let code: { text: string; marks: ReadonlySet<Mark> } | undefined
   const endCode = () => {
@@ -65,7 +72,8 @@ const piecesOf = (nodes: ReadonlyArray<JSONContent>, isLink: boolean, lineBreak:
     }
     // An address on its own becomes a link by itself, but not with backslashes in it.
     for (const part of text.split(/(https?:\/\/[^\s<>]+)/)) {
-      const isAddress = !isLink && marks.size === 0 && /^https?:\/\//.test(part)
+      const isAddress =
+        !isLink && marks.size === 0 && /^https?:\/\//.test(part) && addressCanFollow(endOf(pieces.at(-1), before))
       for (const character of part) {
         pieces.push({
           text: character,
@@ -151,7 +159,7 @@ export const inlineInMarkdown = (nodes: ReadonlyArray<JSONContent>, lineBreak = 
       end += 1
     }
     const words = nodes.slice(at, end)
-    const text = writeMarks(piecesOf(words, link !== undefined, lineBreak))
+    const text = writeMarks(piecesOf(words, link !== undefined, lineBreak, written))
     if (link === undefined) written += text
     else if (isOnlyItsAddress(words, href, title)) {
       const isApart = /(^|\s)$/.test(written) && /^(\s|$)/.test(nodes[end]?.text ?? '') && /[\p{L}\p{N}/]$/u.test(href)

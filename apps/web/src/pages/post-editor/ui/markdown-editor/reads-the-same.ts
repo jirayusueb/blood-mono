@@ -99,7 +99,11 @@ const shownIn = (doc: Block) => {
       const link = block.attrs.src || block.attrs.typed
       if (link) shown.push(`${around} ${link}`)
     } else if (block.isLeaf) shown.push(`${around} ${block.type.name}`)
-    else block.forEach((inner) => show(inner, `${around} ${inner.type.name}`))
+    else
+      block.forEach((inner, _offset, index) => {
+        const number = block.attrs.start === undefined ? '' : ` ${block.attrs.start + index}`
+        show(inner, `${around} ${inner.type.name}${number}`)
+      })
   }
   show(doc, '')
   return shown.join('\n')

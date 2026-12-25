@@ -8,6 +8,8 @@ import { Skeleton } from './skeleton'
  */
 export const Placeholder = <M>(h: Html.H<M>, shapes: View.Content<M>) =>
   h.div
+    // Without its own key it would be turned into what was loaded, which browsers can count as a layout shift.
+    .key('placeholder')
     .attr('role', 'status')
     .class('animate-in fade-in fill-mode-both delay-150 motion-reduce:**:data-[slot=skeleton]:animate-none')
     .children(h.span.class('sr-only').children('Loading…'), h.div.attr('aria-hidden', 'true').children(shapes))

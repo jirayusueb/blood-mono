@@ -1,6 +1,6 @@
 import { Layer, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
-import { Component, Head, UiSchema } from 'effect/ui'
+import { Component, Head, Router, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Blog, explain } from '@/shared/api'
 import { AppRoute } from '@/shared/config'
@@ -67,6 +67,8 @@ export const MyPostsPage = Html.component({
     init: () => null,
     update: { ReachedEnd: ($) => $.loadMore('posts') },
     head: () => [Head.title('My posts')],
+    // A list still on its way is too short to scroll back to where the reader was.
+    subscriptions: ({ queries }) => [AsyncResult.isInitial(queries.posts) && Router.unsettled],
     view: (h) =>
       h.section.class('flex flex-col gap-8').children(
         Heading(h),

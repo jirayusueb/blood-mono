@@ -1,6 +1,6 @@
 import { Layer, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
-import { Component, Head, Router } from 'effect/ui'
+import { Component, Head, Mount, Router, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Blog, explain } from '@/shared/api'
 import { AppRoute } from '@/shared/config'
@@ -14,6 +14,10 @@ import { PostMeta } from '@/shared/ui/post-meta'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { ReadPost } from '../api/read-post'
 import { ShowHtml } from './show-html'
+
+const Message = UiSchema.TaggedEnum({
+  ShowedPost: {},
+})
 
 const PostPlaceholder = <M>(h: Html.H<M>) =>
   Placeholder(
@@ -31,13 +35,15 @@ const PostPlaceholder = <M>(h: Html.H<M>) =>
 export const PostPage = Html.component({
   name: 'PostPage',
   props: Schema.Struct({ slug: Schema.String }),
-  model: Schema.Null,
-  message: Schema.Never,
+  model: Schema.Struct({ isShown: Schema.Boolean }),
+  message: Message,
+  // The model tells what is on the page now, not what was there the last time.
+  restore: false,
   queries: { post: { query: ReadPost, args: ({ props }) => ({ slug: props.slug }) } },
 })
   .make({
-    init: () => null,
-    update: ($) => $.model,
+    init: () => ({ isShown: false }),
+    update: { ShowedPost: ($) => $.set({ isShown: true }) },
     head: ({ queries }) => [
       Head.title(
         AsyncResult.builder(lastKnown(queries.post))
@@ -48,8 +54,8 @@ export const PostPage = Html.component({
           .orElse(() => 'Post'),
       ),
     ],
-    // The new page is announced by its title, so wait for it.
-    subscriptions: ({ queries }) => [AsyncResult.isInitial(queries.post) && Router.unsettled],
+    // The new page is announced by its title, and has no place to scroll back to until its text is in.
+    subscriptions: ({ model, queries }) => [!AsyncResult.isFailure(queries.post) && !model.isShown && Router.unsettled],
     view: (h) =>
       h.div(
         AsyncResult.builder(lastKnown(h.queries.post))
@@ -77,7 +83,9 @@ export const PostPage = Html.component({
                     h.h1.class('text-title').attr('lang', textLang(post.title)).children(post.title),
                     PostMeta(h, post),
                   ),
-                h.div.class('post-body').onMount(ShowHtml({ html: post.html })),
+                h.div
+                  .class('post-body')
+                  .onMount(ShowHtml({ html: post.html }).pipe(Mount.map(() => Message.ShowedPost()))),
               ),
           )
           .orNull(),

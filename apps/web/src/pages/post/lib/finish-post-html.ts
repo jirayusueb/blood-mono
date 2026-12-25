@@ -24,14 +24,16 @@ const infoOf = (code: Element) => /(?:^|\s)language-(\S+)/.exec(code.className)?
 const drawDiagrams = async (blocks: ReadonlyArray<HTMLElement>, idOf: (index: number) => string | undefined) => {
   for (const [index, code] of blocks.entries()) {
     try {
-      const drawing = element('div', { class: 'diagram', 'data-label': 'Diagram' })
+      const text = code.textContent.trim()
+      // The editor reads the source when the drawing is copied into it.
+      const drawing = element('div', { class: 'diagram', 'data-label': 'Diagram', 'data-source': text })
       drawing.innerHTML = await drawDiagram(code.textContent, idOf(index))
       // For those who can't see it, and those who want to copy it.
       const source = element(
         'details',
         { class: 'diagram-source' },
         element('summary', {}, 'Diagram as text'),
-        element('pre', {}, code.textContent.trim()),
+        element('pre', { 'data-label': 'Diagram as text' }, text),
       )
       ;(code.closest('.code-block') ?? code.parentElement)?.replaceWith(drawing, source)
     } catch {
@@ -96,7 +98,7 @@ const turnIntoCallout = (quote: Element) => {
   if (marker === undefined || kind === undefined || !Object.hasOwn(callouts, kind)) return
   const { icon, label } = callouts[kind as CalloutKind]
   opening.data = opening.data.slice(marker.length)
-  if (first.textContent.trim() === '') first.remove()
+  if (first.textContent.trim() === '' && first.childElementCount === 0) first.remove()
   quote.replaceWith(
     element(
       'div',
@@ -139,6 +141,19 @@ const layOutTask = (box: HTMLElement) => {
   task.append(words)
 }
 
+/** Gives headings the addresses that links to them have on GitHub, such as `#getting-started`. */
+const nameHeadings = (headings: ReadonlyArray<HTMLElement>) => {
+  const uses = new Map<string, number>()
+  for (const heading of headings) {
+    const words = heading.textContent.trim().toLowerCase()
+    const name = words.replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '').replace(/\s/g, '-')
+    if (name === '') continue
+    const before = uses.get(name) ?? 0
+    uses.set(name, before + 1)
+    heading.id = before === 0 ? name : `${name}-${before}`
+  }
+}
+
 /**
  * Adds to the backend's HTML what needs a browser: coloured code, drawn diagrams, callouts, image sizes. It is
  * done before the post is shown, so that nothing on the page changes afterwards, unless the files for it are slow.
@@ -148,6 +163,7 @@ export const finishPostHtml = async (html: string) => {
   post.innerHTML = html
   const all = <E extends HTMLElement>(selector: string) => [...post.content.querySelectorAll<E>(selector)]
 
+  nameHeadings(all('h1, h2, h3, h4, h5, h6'))
   all('blockquote').forEach(turnIntoCallout)
   all<HTMLImageElement>('img').forEach(sizeImage)
   all<HTMLImageElement>('img').forEach(makeEnlargeable)

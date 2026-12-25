@@ -2,7 +2,8 @@ import { Editor } from '@tiptap/core'
 import { TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
-import { reachesReaders } from './backend-markdown'
+import { NodeSelection, Selection } from '@tiptap/pm/state'
+import { hasUnclearMarks, reachesReaders } from './backend-markdown'
 import { Callout } from './callout'
 import { CodeBlockWithBar } from './code-block'
 import { FormatMenu } from './format-menu'
@@ -29,6 +30,7 @@ export const keepsMeaning = (editor: Editor, markdown: string) => {
   } catch {
     return false
   }
+  if (hasUnclearMarks(markdown)) return false
   const written = editor.getMarkdown()
   return readsTheSame(markdown, written) && tabsInCode(markdown) <= tabsInCode(written)
 }
@@ -36,12 +38,31 @@ export const keepsMeaning = (editor: Editor, markdown: string) => {
 /** Whether a reader will see what the editor shows. */
 export const looksTheSameToReaders = (editor: Editor) => {
   try {
-    const read = editor.schema.nodeFromJSON(editor.markdown?.parse(editor.getMarkdown()))
+    const written = editor.getMarkdown()
+    const read = editor.schema.nodeFromJSON(editor.markdown?.parse(written))
     const { doc } = editor.state
-    return showsTheSame(doc, read) && hasTheSameParts(doc, editor.getMarkdown()) && everyAddressReachesReaders(doc)
+    return (
+      !hasUnclearMarks(written) &&
+      showsTheSame(doc, read) &&
+      hasTheSameParts(doc, written) &&
+      everyAddressReachesReaders(doc)
+    )
   } catch {
     return false
   }
+}
+
+/**
+ * Makes a newly shown text ready to write in: with a paragraph after a last image, and the cursor in text. On an image
+ * at the start, the first key would replace it.
+ */
+export const readyToWrite = (editor: Editor) => {
+  const quietly = () => editor.state.tr.setMeta('addToHistory', false).setMeta('preventUpdate', true)
+  // The last paragraph comes with any transaction.
+  editor.view.dispatch(quietly())
+  const inText = Selection.findFrom(editor.state.doc.resolve(0), 1, true)
+  if (editor.state.selection instanceof NodeSelection && inText !== null)
+    editor.view.dispatch(quietly().setSelection(inText))
 }
 
 /** Writes Markdown as it will be read. Only import this file lazily: it brings TipTap with it. */

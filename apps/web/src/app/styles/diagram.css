@@ -39,6 +39,7 @@
     --mermaid-sectionBkgColor: var(--wash);
     --mermaid-altSectionBkgColor: var(--background);
     --mermaid-gridColor: var(--border);
+    --mermaid-excludeBkgColor: var(--border);
     --mermaid-doneTaskBkgColor: var(--border);
     --mermaid-doneTaskBorderColor: var(--border);
     --mermaid-taskBkgColor: var(--background);
@@ -154,7 +155,7 @@
     /* A colour the author chose is the same in both themes, so the words on it must be too. For a dark one Mermaid
        sets them itself. Behind other things it is thinned instead, and they follow the theme. */
     .node:has(
-        > :is(rect, path, polygon, circle, ellipse)[fill]:not(
+        :is(rect, path, polygon, circle, ellipse)[fill]:not(
             [fill^='var('],
             [fill^='rgba'],
             [fill='none'],
@@ -162,11 +163,15 @@
             .marker
           )
       )
-      text:not([fill]) {
+      text:is(:not([fill]), [fill^='var(']) {
       fill: #111827;
     }
     :is(.cluster > rect, rect.rect):not([fill^='var(']) {
-      fill-opacity: 0.35;
+      /* Two on top of each other still leave the words readable. */
+      fill-opacity: 0.25;
+      @media (prefers-color-scheme: dark) {
+        fill-opacity: 0.18;
+      }
     }
 
     /* The five tones in their order. The sixth branch and those after it share a neutral one. */
@@ -324,6 +329,13 @@
     text {
       fill: var(--foreground);
     }
+    .treemapSectionLabel,
+    .treemapSectionValue {
+      font-size: 15px !important;
+    }
+  }
+  .diagram .mermaid-packet text {
+    font-size: 15px;
   }
   .diagram .mermaid-kanban {
     .cluster > rect {
@@ -333,15 +345,55 @@
     .cluster-label {
       fill: var(--foreground);
     }
+    /* Mermaid's colours for how urgent something is, from the most to the least. */
+    .kanban-priority {
+      &[stroke='red'] {
+        stroke: var(--caution);
+      }
+      &[stroke='orange'] {
+        stroke: var(--warning);
+      }
+      &[stroke='blue'] {
+        stroke: var(--note);
+      }
+      &[stroke='lightblue'] {
+        stroke: var(--shape-line);
+      }
+    }
   }
   .diagram .mermaid-c4 {
+    /* Any other fill, line or word has the colour its author gave it. */
     .label-container {
-      fill: var(--shape);
+      stroke-width: 1px;
+      &[fill^='var('] {
+        fill: var(--shape);
+      }
+      &[stroke^='var('] {
+        stroke: var(--shape-line);
+      }
+    }
+    /* What isn't ours is dashed, as `quiet` is in a flowchart. */
+    .c4-external .label-container {
+      stroke-dasharray: 4 3;
+      &[fill^='var('] {
+        fill: var(--background);
+      }
+    }
+    .c4-shape > path:not(.label-container)[stroke^='var('] {
       stroke: var(--shape-line);
       stroke-width: 1px;
     }
-    .label text {
+    .c4-boundary > rect {
+      stroke: var(--shape-line);
+    }
+    .c4-boundary text {
+      fill: var(--muted-foreground);
+    }
+    .label text[fill^='var('] {
       fill: var(--foreground);
+    }
+    :is(.c4-type, .c4-descr) {
+      font-size: 12px;
     }
     .edgeLabel rect {
       stroke: none;
@@ -408,8 +460,17 @@
       fill: var(--tone);
       stroke: var(--tone);
     }
-    .commit-merge {
+    /* What tells these from an ordinary commit is drawn inside it. */
+    .commit-merge,
+    .commit-highlight-inner {
       fill: var(--background);
+    }
+    path.commit-reverse {
+      stroke: var(--background);
+    }
+    .commit-cherry-pick > :is(circle:not(:first-child), line) {
+      fill: var(--background);
+      stroke: var(--background);
     }
     .branchLabelBkg {
       fill: color-mix(in oklab, var(--tone) 16%, var(--background));

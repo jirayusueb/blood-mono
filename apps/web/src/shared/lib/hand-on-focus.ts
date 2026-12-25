@@ -1,7 +1,8 @@
 import { Effect } from 'effect'
 import { Mount } from 'effect/ui'
 
-export const isFocusLost = () => document.activeElement === document.body
+/** On nothing, or on the page as a whole, where it goes after a change of page. */
+export const isFocusLost = () => document.activeElement?.matches('body, main') ?? true
 
 /**
  * For an element that goes once it has done its work, and would take the focus with it. `prepare` sees it on the page
