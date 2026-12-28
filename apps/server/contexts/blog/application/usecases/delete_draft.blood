@@ -1,10 +1,9 @@
 namespace blog_backend.blog
 
-pub fn delete_draft(input: OwnPostInput) needs { PostRepository } fails { BlogError } {
-    load_own_post(input)?.ensure_deletable()?
-    if !PostRepository.remove_draft(input.id)? {
-        // Published or deleted since it was read. A second look says which.
-        load_own_post(input)?.ensure_deletable()?
-        fail .Missing
-    }
+@derive(Copy)
+pub struct DeleteDraft {}
+
+pub fn DeleteDraft.execute(input: OwnPostInput) needs { PostRepository, std.sys.Clock } fails { BlogError } {
+    let now = std.sys.Clock.wall()
+    let _ = change_own_post(input, { post => post.delete(now)? })?
 }

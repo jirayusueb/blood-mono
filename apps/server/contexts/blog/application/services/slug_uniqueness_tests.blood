@@ -3,12 +3,7 @@ namespace blog_backend.blog
 
 priv fn writer() -> blog_backend.shared.kernel.UserId { blog_backend.shared.kernel.UserId.of(1) }
 
-priv fn stored(id: u64, slug: str) -> Post fails { BlogError } {
-    Post.draft(id, NewPost {
-        author: writer(), title: Title.of("Title")?, slug: Slug.of(slug)?,
-        content: Markdown.of("text")?, tags: Tags.of([])?, created_at: std.time.Timestamp { ns: 1 },
-    })
-}
+priv fn stored(id: u64, slug: str) -> Post fails { BlogError } { Post.create(id, new_post(1, slug, [])?) }
 
 /// Holds post 7 at `taken` and post 8 at `other`, and accepts every write.
 priv layer PostRepository.TwoPosts: PostRepository {
@@ -26,9 +21,8 @@ priv layer PostRepository.TwoPosts: PostRepository {
     fn find_by_author(author: blog_backend.shared.kernel.UserId, request: blog_backend.shared.kernel.PageRequest) -> blog_backend.shared.kernel.Page<Post> fails { BlogError } {
         blog_backend.shared.kernel.Page { items: [], next: .None }
     }
-    fn add(new: NewPost) -> Post fails { BlogError } { Post.draft(9, new) }
+    fn add(new: NewPost) -> Post fails { BlogError } { Post.create(9, new) }
     fn replace(old: Post, new: Post) -> bool fails { BlogError } { true }
-    fn remove_draft(id: u64) -> bool fails { BlogError } { false }
 }
 
 priv fn rewrite(id: u64, slug: str) -> UpdatePostInput {
@@ -48,9 +42,9 @@ test "a slug is free unless another post holds it" {
 test "creating and updating a post both follow the slug rule" {
     provide { std.sys.Clock.Live, PostRepository.TwoPosts } {
         let new = CreatePostInput { author: writer(), title: "Taken", slug: .None, content: "", tags: [] }
-        assert (try create_post(new)) is .Err(BlogError.SlugTaken)
-        assert (try update_post(rewrite(8, "taken"))) is .Err(BlogError.SlugTaken)
-        let _ = update_post(rewrite(7, "taken"))?
-        let _ = update_post(rewrite(8, "free"))?
+        assert (try CreatePost.execute(new)) is .Err(BlogError.SlugTaken)
+        assert (try UpdatePost.execute(rewrite(8, "taken"))) is .Err(BlogError.SlugTaken)
+        let _ = UpdatePost.execute(rewrite(7, "taken"))?
+        let _ = UpdatePost.execute(rewrite(8, "free"))?
     }
 }

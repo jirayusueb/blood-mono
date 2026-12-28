@@ -15,23 +15,20 @@ priv layer PostRepository.PublishedMeanwhile: PostRepository needs { PostReposit
         PostRepository.find_by_author(author, request)?
     }
     fn add(new: NewPost) -> Post fails { BlogError } { PostRepository.add(new)? }
-    fn replace(old: Post, new: Post) -> bool fails { BlogError } { PostRepository.replace(old, new)? }
-    fn remove_draft(id: u64) -> bool fails { BlogError } {
-        let draft = PostRepository.find(id)? ?? fail BlogError.Missing
-        let _ = PostRepository.replace(draft, draft.publish(std.time.Timestamp { ns: 5 })?)?
-        PostRepository.remove_draft(id)?
+    fn replace(old: Post, new: Post) -> bool fails { BlogError } {
+        let _ = PostRepository.replace(old, old.publish(at(5))?)?
+        PostRepository.replace(old, new)?
     }
 }
 
 test "a draft published while it is being deleted stays, and the author is told why" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()) } {
-        provide { PostRepository.Sql } {
-            provide { PostRepository.PublishedMeanwhile } {
-                let draft = PostRepository.add(a_draft()?)?
-                let input = OwnPostInput { id: draft.id(), author: draft.author() }
-                assert (try delete_draft(input)) is .Err(BlogError.NotDraft)
-                assert PostRepository.find(draft.id())? is .Some(_)
-            }
-        }
+    provide {
+        std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql,
+        PostRepository.PublishedMeanwhile
+    } {
+        let draft = PostRepository.add(new_post(1, "one", [])?)?
+        let input = OwnPostInput { id: draft.id(), author: draft.author() }
+        assert (try DeleteDraft.execute(input)) is .Err(BlogError.NotDraft)
+        assert PostRepository.find(draft.id())? is .Some(_)
     }
 }

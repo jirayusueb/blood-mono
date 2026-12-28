@@ -1,5 +1,8 @@
 namespace blog_backend.blog
 
-pub fn identify_author(credentials: Credentials) -> blog_backend.shared.kernel.UserId needs { CurrentAuthor } fails { BlogError } {
+@derive(Copy)
+pub struct IdentifyAuthor {}
+
+pub fn IdentifyAuthor.execute(credentials: Credentials) -> blog_backend.shared.kernel.UserId needs { CurrentAuthor } fails { BlogError } {
     CurrentAuthor.identify(credentials)? ?? fail .SignedOut
 }

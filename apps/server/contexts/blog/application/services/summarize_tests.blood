@@ -6,12 +6,9 @@ priv layer AuthorDirectory.Empty: AuthorDirectory {
 
 test "a post outlives its author's name, and only a public one is summed up" {
     provide { AuthorDirectory.Empty } {
-        let draft = Post.draft(1, NewPost {
-            author: blog_backend.shared.kernel.UserId.of(1), title: Title.of("Title")?, slug: Slug.of("one")?,
-            content: Markdown.of("text")?, tags: Tags.of([])?, created_at: std.time.Timestamp { ns: 1 },
-        })
+        let draft = Post.create(1, new_post(1, "one", [])?)
         assert (try summarize(draft)) is .Err(BlogError.Missing)
-        let live = draft.publish(std.time.Timestamp { ns: 5 })?
+        let live = draft.publish(at(5))?
         assert summarize(live)?.author_name == "Unknown author"
         assert (try summarize(live.archive()?)) is .Err(BlogError.Missing)
     }

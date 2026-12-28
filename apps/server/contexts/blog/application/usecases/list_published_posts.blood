@@ -1,13 +1,13 @@
 namespace blog_backend.blog
 
-pub fn list_published_posts(input: ListPublishedPostsInput) -> PostPageOutput
+@derive(Copy)
+pub struct ListPublishedPosts {}
+
+pub fn ListPublishedPosts.execute(input: ListPublishedPostsInput) -> PostPageOutput
     needs { PostRepository, AuthorDirectory }
     fails { BlogError }
 {
-    let tag: Option<Tag> = match input.tag {
-        .Some(name) => .Some(Tag.of(name)?),
-        .None => .None,
-    }
+    let tag = input.tag.clone().map({ move name => Tag.of(name)? })
     let page = PostRepository.find_published(tag, blog_backend.shared.kernel.PageRequest.of(input.after))?
     PostPageOutput { posts: [summarize(post)? for post in page.items], next: page.next }
 }

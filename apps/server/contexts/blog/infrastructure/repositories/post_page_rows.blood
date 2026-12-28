@@ -1,3 +1,12 @@
+/// Where a page starts and how far it reads, as the columns hold them.
+@derive(Copy)
+priv struct RowRange { priv at: i64, priv id: i64, priv size: i64, priv count: i64 }
+
+priv fn RowRange.of(request: blog_backend.shared.kernel.PageRequest) -> RowRange {
+    let start = request.start()
+    RowRange { at: start.sort_key, id: start.id.to_i64(), size: request.size.to_i64(), count: request.rows_to_read().to_i64() }
+}
+
 /// Reads one page of rows in two steps, both short walks along an index. Blood's SQLite sorts every
 /// match itself as soon as `ORDER BY` names the primary key, however good the index. So the first step
 /// sorts by time alone, to find the oldest time the page can reach; the second sorts by time and id, but
@@ -8,20 +17,16 @@ priv fn published_rows(tx: sql.Tx, request: blog_backend.shared.kernel.PageReque
     needs { sql.Db }
     fails { sql.Error }
 {
-    let start = request.start()
-    let at = start.sort_key
-    let id = start.id.to_i64()
-    let size = request.size.to_i64()
-    let count = request.rows_to_read().to_i64()
+    let page = RowRange.of(request)
     let oldest = tx.scalar_opt<i64>(sql"""
         SELECT published_at FROM posts
-        WHERE status = 'published' AND published_at < $at
-        ORDER BY published_at DESC LIMIT 1 OFFSET $size
+        WHERE status = 'published' AND published_at < ${page.at}
+        ORDER BY published_at DESC LIMIT 1 OFFSET ${page.size}
         """)? ?? 0
     tx.query_as<PostRow>(sql"""
         SELECT * FROM posts
-        WHERE status = 'published' AND published_at BETWEEN $oldest AND $at AND (published_at < $at OR id < $id)
-        ORDER BY published_at DESC, id DESC LIMIT $count
+        WHERE status = 'published' AND published_at BETWEEN $oldest AND ${page.at} AND (published_at < ${page.at} OR id < ${page.id})
+        ORDER BY published_at DESC, id DESC LIMIT ${page.count}
         """)?
 }
 
@@ -29,20 +34,16 @@ priv fn author_rows(tx: sql.Tx, author: i64, request: blog_backend.shared.kernel
     needs { sql.Db }
     fails { sql.Error }
 {
-    let start = request.start()
-    let at = start.sort_key
-    let id = start.id.to_i64()
-    let size = request.size.to_i64()
-    let count = request.rows_to_read().to_i64()
+    let page = RowRange.of(request)
     let oldest = tx.scalar_opt<i64>(sql"""
         SELECT updated_at FROM posts
-        WHERE author_id = $author AND updated_at < $at
-        ORDER BY updated_at DESC LIMIT 1 OFFSET $size
+        WHERE author_id = $author AND deleted_at IS NULL AND updated_at < ${page.at}
+        ORDER BY updated_at DESC LIMIT 1 OFFSET ${page.size}
         """)? ?? 0
     tx.query_as<PostRow>(sql"""
         SELECT * FROM posts
-        WHERE author_id = $author AND updated_at BETWEEN $oldest AND $at AND (updated_at < $at OR id < $id)
-        ORDER BY updated_at DESC, id DESC LIMIT $count
+        WHERE author_id = $author AND deleted_at IS NULL AND updated_at BETWEEN $oldest AND ${page.at} AND (updated_at < ${page.at} OR id < ${page.id})
+        ORDER BY updated_at DESC, id DESC LIMIT ${page.count}
         """)?
 }
 
@@ -51,20 +52,16 @@ priv fn published_rows_tagged(tx: sql.Tx, tag: str, request: blog_backend.shared
     needs { sql.Db }
     fails { sql.Error }
 {
-    let start = request.start()
-    let at = start.sort_key
-    let id = start.id.to_i64()
-    let size = request.size.to_i64()
-    let count = request.rows_to_read().to_i64()
+    let page = RowRange.of(request)
     let oldest = tx.scalar_opt<i64>(sql"""
         SELECT public_since FROM post_tags
-        WHERE tag = $tag AND public_since < $at
-        ORDER BY public_since DESC LIMIT 1 OFFSET $size
+        WHERE tag = $tag AND public_since < ${page.at}
+        ORDER BY public_since DESC LIMIT 1 OFFSET ${page.size}
         """)? ?? 0
     let tagged = tx.query_as<TaggedPostRow>(sql"""
         SELECT post_id FROM post_tags
-        WHERE tag = $tag AND public_since BETWEEN $oldest AND $at AND (public_since < $at OR post_id < $id)
-        ORDER BY public_since DESC, post_id DESC LIMIT $count
+        WHERE tag = $tag AND public_since BETWEEN $oldest AND ${page.at} AND (public_since < ${page.at} OR post_id < ${page.id})
+        ORDER BY public_since DESC, post_id DESC LIMIT ${page.count}
         """)?
     let rows: Vec<PostRow> = Vec.with_capacity(tagged.len())
     for found in tagged { rows.push(tx.query_one<PostRow>(sql"SELECT * FROM posts WHERE id = ${found.post_id}")?) }

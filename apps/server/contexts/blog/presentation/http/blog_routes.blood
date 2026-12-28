@@ -47,7 +47,7 @@ pub service Blog {
 }
 
 priv fn author_of(cookie: Option<str>) -> blog_backend.shared.kernel.UserId needs { CurrentAuthor } fails { BlogError } {
-    identify_author(Credentials { cookie: cookie.clone() })?
+    IdentifyAuthor.execute(Credentials { cookie: cookie.clone() })?
 }
 
 /// Drafts are among these, so no cache on the way may keep them.
@@ -56,46 +56,46 @@ priv fn private_answer<T>(move body: T) -> http.With<T> { http.With.ok(body).wit
 pub layer Blog.Http: Blog needs { PostRepository, PostSearch, MarkdownRenderer, CurrentAuthor, AuthorDirectory, std.sys.Clock } {
     fn list_published(tag: Option<str>, cursor: Option<str>) -> PostPageResponse fails { BlogError, http.Answered } {
         let after = blog_backend.shared.kernel.cursor_from(cursor)?
-        PostPageResponse.of(list_published_posts(ListPublishedPostsInput { tag: tag.clone(), after })?)
+        PostPageResponse.of(ListPublishedPosts.execute(ListPublishedPostsInput { tag: tag.clone(), after })?)
     }
 
     fn search(q: str, cursor: Option<str>) -> FoundPostPageResponse fails { BlogError, http.Answered } {
         let after = blog_backend.shared.kernel.cursor_from(cursor)?
-        FoundPostPageResponse.of(search_posts(SearchPostsInput { query: q.clone(), after })?)
+        FoundPostPageResponse.of(SearchPosts.execute(SearchPostsInput { query: q.clone(), after })?)
     }
 
     fn read(slug: str) -> PublishedPostResponse fails { BlogError } {
-        PublishedPostResponse.of(get_published_post(slug)?)
+        PublishedPostResponse.of(GetPublishedPost.execute(slug)?)
     }
 
     fn list_own(cursor: Option<str>, cookie: Option<str>) -> http.With<OwnPostPageResponse> fails { BlogError, http.Answered } {
         let author = author_of(cookie)?
         let after = blog_backend.shared.kernel.cursor_from(cursor)?
-        private_answer(OwnPostPageResponse.of(list_own_posts(ListOwnPostsInput { author, after })?))
+        private_answer(OwnPostPageResponse.of(ListOwnPosts.execute(ListOwnPostsInput { author, after })?))
     }
 
     fn get_own(id: u64, cookie: Option<str>) -> http.With<OwnPostResponse> fails { BlogError } {
-        private_answer(OwnPostResponse.of(get_own_post(OwnPostInput { id, author: author_of(cookie)? })?))
+        private_answer(OwnPostResponse.of(GetOwnPost.execute(OwnPostInput { id, author: author_of(cookie)? })?))
     }
 
     fn create(cookie: Option<str>, request: CreatePostRequest) -> OwnPostResponse fails { BlogError } {
-        OwnPostResponse.of(create_post(request.to_input(author_of(cookie)?))?)
+        OwnPostResponse.of(CreatePost.execute(request.to_input(author_of(cookie)?))?)
     }
 
     fn update(id: u64, cookie: Option<str>, request: UpdatePostRequest) -> OwnPostResponse fails { BlogError } {
-        OwnPostResponse.of(update_post(request.to_input(id, author_of(cookie)?))?)
+        OwnPostResponse.of(UpdatePost.execute(request.to_input(id, author_of(cookie)?))?)
     }
 
     fn publish(id: u64, cookie: Option<str>) -> OwnPostResponse fails { BlogError } {
-        OwnPostResponse.of(publish_post(OwnPostInput { id, author: author_of(cookie)? })?)
+        OwnPostResponse.of(PublishPost.execute(OwnPostInput { id, author: author_of(cookie)? })?)
     }
 
     fn archive(id: u64, cookie: Option<str>) -> OwnPostResponse fails { BlogError } {
-        OwnPostResponse.of(archive_post(OwnPostInput { id, author: author_of(cookie)? })?)
+        OwnPostResponse.of(ArchivePost.execute(OwnPostInput { id, author: author_of(cookie)? })?)
     }
 
     fn delete(id: u64, cookie: Option<str>) -> http.With<()> fails { BlogError } {
-        delete_draft(OwnPostInput { id, author: author_of(cookie)? })?
+        DeleteDraft.execute(OwnPostInput { id, author: author_of(cookie)? })?
         http.With.new(204, ())
     }
 }

@@ -14,10 +14,11 @@ The blog's HTTP API, in Blood with SQLite. Commands and permissions are in the r
 Each folder of `contexts/` is one bounded context with its own namespace, a vertical slice whose dependencies point
 inward:
 
-- `domain/`: entities, value objects, errors and ports. Business rules live here.
-- `application/`: use cases, one to a file: load, call the entity, save. They depend on ports only. What several of
-  them share is in `services/`.
-- `infrastructure/`: adapters, the only place with queries; migrations; and `acl/`, the way to other contexts.
+- `domain/`: entities, value objects and errors. Business rules live here, and know of no port.
+- `application/`: use cases, one to a file in `usecases/`, each a type with an `execute`: load, call the entity,
+  save. They depend on ports only, which are in `ports/`. What several use cases share is in `services/`.
+- `infrastructure/`: `repositories/`, `adapters/` for the other ports, migrations, and `acl/`, the way to other
+  contexts. The only place with queries.
 - `presentation/`: routes, and turning errors into answers.
 
 `shared/kernel/` holds the few things that mean the same everywhere, in the same layers. Keep it tiny. `bootstrap/`
@@ -27,12 +28,17 @@ holds what belongs to the program as a whole.
 
 - Read and change an entity only through its methods. Blood lets the same namespace reach private fields, so the
   compiler won't stop you.
-- A rule that one entity can decide is a method on it. A domain service is only for a rule no single entity can check.
+- Every entity has a `create`, for a new one, and a `restore`, for one read back from the store; only a repository and
+  its mappers call `restore`.
+- A rule that one entity can decide is a method on it. One that must ask a port, such as whether a name is free, is in
+  the application's `services/`.
 - Entities never leave the application layer: use cases take an Input and return an Output, and routes speak Request
   and Response. DTOs and mappers have their own folders, one to a file.
 - A context never uses another's code. It declares a port in its own terms, and an adapter in `acl/` translates.
 - Writes that must all happen or none go in one unit of work, from the shared kernel: begin it once the slow parts are
   done, pass it to each write, and roll it back with `errdefer`.
+- Deleting a post is an entity's method that marks it, never a `DELETE`. Every new query on posts leaves deleted ones
+  out, and what was unique about one is free again.
 - Each context has its own errors, and turns them into the shared kernel's `AppError` in `application/mappers/`. Only
   the kernel says which kind gets which HTTP status.
 - Raise errors with `fails` and pass them on with `?`. In a `catch`, name the failure you expect and pass on the

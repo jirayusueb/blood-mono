@@ -56,7 +56,7 @@ pub layer PostSearch.Sql: PostSearch needs { sql.Db } {
     {
         let expression = match_expression(query)
         let scores: Vec<i64> = []
-        let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<(PostRow, Vec<PostTagRow>)> {
+        let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<StoredPost> {
             let rows: Vec<PostRow> = []
             for (score, id) in ranked(tx, expression, request)? {
                 scores.push(score)

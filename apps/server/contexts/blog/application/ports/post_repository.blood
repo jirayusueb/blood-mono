@@ -1,5 +1,6 @@
 namespace blog_backend.blog
 
+/// A deleted post is never found, and its slug is free again.
 pub service PostRepository {
     fn find(id: u64) -> Option<Post> fails { BlogError }
 
@@ -17,10 +18,7 @@ pub service PostRepository {
     /// for a slug at once.
     fn add(new: NewPost) -> Post fails { BlogError }
 
-    /// False, and nothing changes, when the stored post is no longer `old`: someone changed it since it was
-    /// read. Fails `SlugTaken`.
+    /// False, and nothing changes, when the stored post is no longer `old`: someone changed or deleted
+    /// it since it was read. Fails `SlugTaken`.
     fn replace(old: Post, new: Post) -> bool fails { BlogError }
-
-    /// False when it is gone or no longer a draft.
-    fn remove_draft(id: u64) -> bool fails { BlogError }
 }

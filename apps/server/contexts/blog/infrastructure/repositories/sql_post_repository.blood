@@ -1,39 +1,46 @@
 namespace blog_backend.blog
 
-/// Reads the tags in the transaction that read the rows, so the two can't come from different versions.
-priv fn with_tags(tx: sql.Tx, rows: Vec<PostRow>) -> Vec<(PostRow, Vec<PostTagRow>)> needs { sql.Db } fails { sql.Error } {
-    let out: Vec<(PostRow, Vec<PostTagRow>)> = Vec.with_capacity(rows.len())
-    for row in rows {
-        let tags = tx.query_as<PostTagRow>(sql"SELECT tag FROM post_tags WHERE post_id = ${row.id} ORDER BY tag")?
-        out.push((row.clone(), tags))
-    }
-    out
-}
-
-priv fn to_posts(found: Vec<(PostRow, Vec<PostTagRow>)>) -> Vec<Post> fails { BlogError } {
-    [row.to_post(tags)? for (row, tags) in found]
-}
-
 /// For a query that finds one row at most.
-priv fn to_post(found: Vec<(PostRow, Vec<PostTagRow>)>) -> Option<Post> fails { BlogError } {
+priv fn to_post(found: Vec<StoredPost>) -> Option<Post> fails { BlogError } {
     let posts = to_posts(found)?
     if posts.is_empty() { .None } else { .Some(posts[0].clone()) }
+}
+
+/// The column is unique, so a deleted post gives its slug up for one that no `Slug` can be.
+priv fn slug_column(post: Post) -> str {
+    let slug = post.slug().value()
+    if post.deleted_at() is .None { slug } else { "$slug~${post.id()}" }
+}
+
+/// Only a public post can be found.
+priv fn index_for_search(tx: sql.Tx, post: Post) needs { sql.Db } fails { sql.Error } {
+    let id = post.id().to_i64()
+    let _ = tx.exec(sql"DELETE FROM post_search WHERE rowid = $id")?
+    if !post.is_public() { return }
+    let tags = std.text.join(post.tags().values(), " ")
+    let _ = tx.exec(sql"""
+        INSERT INTO post_search (rowid, title, tags, content)
+        VALUES (
+            $id, ${search_text(post.title().value())}, ${search_text(tags)},
+            ${search_text(plain_text(post.content()))}
+        )
+        """)?
 }
 
 pub layer PostRepository.Sql: PostRepository needs { sql.Db } {
 
     fn find(id: u64) -> Option<Post> fails { BlogError } {
         let key = id.to_i64()
-        let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<(PostRow, Vec<PostTagRow>)> {
-            with_tags(tx, tx.query_as<PostRow>(sql"SELECT * FROM posts WHERE id = $key")?)?
+        let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<StoredPost> {
+            with_tags(tx, tx.query_as<PostRow>(sql"SELECT * FROM posts WHERE id = $key AND deleted_at IS NULL")?)?
         }) catch { e => fail BlogError.of_sql(e) }
         to_post(found)?
     }
 
     fn find_by_slug(slug: Slug) -> Option<Post> fails { BlogError } {
         let wanted = slug.value()
-        let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<(PostRow, Vec<PostTagRow>)> {
-            with_tags(tx, tx.query_as<PostRow>(sql"SELECT * FROM posts WHERE slug = $wanted")?)?
+        let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<StoredPost> {
+            with_tags(tx, tx.query_as<PostRow>(sql"SELECT * FROM posts WHERE slug = $wanted AND deleted_at IS NULL")?)?
         }) catch { e => fail BlogError.of_sql(e) }
         to_post(found)?
     }
@@ -41,7 +48,7 @@ pub layer PostRepository.Sql: PostRepository needs { sql.Db } {
     fn find_published(tag: Option<Tag>, request: blog_backend.shared.kernel.PageRequest)
         -> blog_backend.shared.kernel.Page<Post> fails { BlogError }
     {
-        let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<(PostRow, Vec<PostTagRow>)> {
+        let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<StoredPost> {
             let rows = match tag {
                 .Some(t) => published_rows_tagged(tx, t.value(), request)?,
                 .None => published_rows(tx, request)?,
@@ -56,7 +63,7 @@ pub layer PostRepository.Sql: PostRepository needs { sql.Db } {
     fn find_by_author(author: blog_backend.shared.kernel.UserId, request: blog_backend.shared.kernel.PageRequest)
         -> blog_backend.shared.kernel.Page<Post> fails { BlogError }
     {
-        let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<(PostRow, Vec<PostTagRow>)> {
+        let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<StoredPost> {
             with_tags(tx, author_rows(tx, author.value().to_i64(), request)?)?
         }) catch { e => fail BlogError.of_sql(e) }
         blog_backend.shared.kernel.Page.of(to_posts(found)?, request, { post =>
@@ -79,53 +86,31 @@ pub layer PostRepository.Sql: PostRepository needs { sql.Db } {
             }
             id
         }) catch { e => fail BlogError.of_sql(e) }
-        Post.draft(id.to_u64(), new)
+        Post.create(id.to_u64(), new)
     }
 
     fn replace(old: Post, new: Post) -> bool fails { BlogError } {
         let id = old.id().to_i64()
-        let published_at: Option<i64> = match new.published_at() {
-            .Some(at) => .Some(at.ns),
-            .None => .None,
-        }
+        let published_at = new.published_at().map({ move at => at.ns })
+        let deleted_at = new.deleted_at().map({ move at => at.ns })
         let public_since: Option<i64> = if new.is_public() { published_at } else { .None }
-        let tags = std.text.join(new.tags().values(), " ")
         sql.tx_write(|mut tx: sql.Tx| -> bool {
             let changed = tx.exec(sql"""
                 UPDATE posts
-                SET title = ${new.title().value()}, slug = ${new.slug().value()}, content = ${new.content().value()},
-                    status = ${new.status().to_column()}, published_at = $published_at, updated_at = ${new.updated_at().ns}
+                SET title = ${new.title().value()}, slug = ${slug_column(new)}, content = ${new.content().value()},
+                    status = ${new.status().to_column()}, published_at = $published_at, updated_at = ${new.updated_at().ns},
+                    deleted_at = $deleted_at
                 WHERE id = $id AND status = ${old.status().to_column()} AND updated_at = ${old.updated_at().ns}
+                    AND deleted_at IS NULL
                 """)?
             if changed > 0 {
                 let _ = tx.exec(sql"DELETE FROM post_tags WHERE post_id = $id")?
                 for tag in new.tags().values() {
                     let _ = tx.exec(sql"INSERT INTO post_tags (post_id, tag, public_since) VALUES ($id, $tag, $public_since)")?
                 }
-                let _ = tx.exec(sql"DELETE FROM post_search WHERE rowid = $id")?
-                if new.is_public() {
-                    let _ = tx.exec(sql"""
-                        INSERT INTO post_search (rowid, title, tags, content)
-                        VALUES (
-                            $id, ${search_text(new.title().value())}, ${search_text(tags)},
-                            ${search_text(plain_text(new.content()))}
-                        )
-                        """)?
-                }
+                index_for_search(tx, new)?
             }
             changed > 0
-        }) catch { e => fail BlogError.of_sql(e) }
-    }
-
-    fn remove_draft(id: u64) -> bool fails { BlogError } {
-        let key = id.to_i64()
-        sql.tx_write(|mut tx: sql.Tx| -> bool {
-            let is_draft = tx.scalar_opt<i64>(sql"SELECT id FROM posts WHERE id = $key AND status = 'draft'")? is .Some(_)
-            if is_draft {
-                let _ = tx.exec(sql"DELETE FROM post_tags WHERE post_id = $key")?
-                let _ = tx.exec(sql"DELETE FROM posts WHERE id = $key")?
-            }
-            is_draft
         }) catch { e => fail BlogError.of_sql(e) }
     }
 }

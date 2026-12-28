@@ -1,0 +1,15 @@
+namespace blog_backend.blog
+
+/// Reads the tags in the transaction that read the rows, so the two can't come from different versions.
+priv fn with_tags(tx: sql.Tx, rows: Vec<PostRow>) -> Vec<StoredPost> needs { sql.Db } fails { sql.Error } {
+    let out: Vec<StoredPost> = Vec.with_capacity(rows.len())
+    for row in rows {
+        let tags = tx.query_as<PostTagRow>(sql"SELECT tag FROM post_tags WHERE post_id = ${row.id} ORDER BY tag")?
+        out.push(StoredPost { row: row.clone(), tags })
+    }
+    out
+}
+
+priv fn to_posts(found: Vec<StoredPost>) -> Vec<Post> fails { BlogError } {
+    [stored.to_post()? for stored in found]
+}

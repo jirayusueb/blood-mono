@@ -4,6 +4,7 @@ namespace blog_backend.blog
 /// shared by every context, so take the next free number (see `bootstrap/database/migrations.blood`).
 ///
 /// Times are nanoseconds since the Unix epoch. `published_at` is when a post first went public.
+/// `deleted_at` is set on a deleted post, whose `slug` then ends in `~` and its id so that another can take it.
 /// `post_tags.public_since` repeats it while the post is public, and is null otherwise, so that a tag's
 /// posts can be read in order from one index.
 /// `post_search` holds the public posts alone, under their ids, as `search_text` writes them.
@@ -39,6 +40,11 @@ pub fn blog_migrations() -> Vec<sql.Migration> {
             version: 10,
             name: "create_post_search",
             up: "CREATE VIRTUAL TABLE post_search USING fts5(title, tags, content, content='', contentless_delete=1)",
+        },
+        sql.Migration {
+            version: 11,
+            name: "soft_delete_posts",
+            up: "ALTER TABLE posts ADD COLUMN deleted_at INTEGER",
         },
     ]
 }

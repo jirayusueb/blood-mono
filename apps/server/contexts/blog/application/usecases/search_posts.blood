@@ -1,6 +1,9 @@
 namespace blog_backend.blog
 
-pub fn search_posts(input: SearchPostsInput) -> FoundPostPageOutput
+@derive(Copy)
+pub struct SearchPosts {}
+
+pub fn SearchPosts.execute(input: SearchPostsInput) -> FoundPostPageOutput
     needs { PostSearch, AuthorDirectory }
     fails { BlogError }
 {

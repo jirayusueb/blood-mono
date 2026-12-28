@@ -1,5 +1,8 @@
 namespace blog_backend.blog
 
-pub fn archive_post(input: OwnPostInput) -> OwnPostOutput needs { PostRepository } fails { BlogError } {
+@derive(Copy)
+pub struct ArchivePost {}
+
+pub fn ArchivePost.execute(input: OwnPostInput) -> OwnPostOutput needs { PostRepository } fails { BlogError } {
     change_own_post(input, { post => post.archive()? })?
 }

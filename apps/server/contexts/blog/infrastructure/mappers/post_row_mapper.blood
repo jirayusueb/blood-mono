@@ -16,6 +16,8 @@ pub struct PostRow {
 @derive(sql.Row)
 pub struct PostTagRow { pub tag: str }
 
+pub struct StoredPost { pub row: PostRow, pub tags: Vec<PostTagRow> }
+
 @derive(sql.Row, Copy)
 pub struct TaggedPostRow { pub post_id: i64 }
 
@@ -23,14 +25,15 @@ pub struct TaggedPostRow { pub post_id: i64 }
 pub struct FoundPostRow { pub rowid: i64 }
 
 /// A row the domain would refuse means the store is damaged, so every refusal becomes `Internal`.
-pub fn PostRow.to_post(row: PostRow, tags: Vec<PostTagRow>) -> Post fails { BlogError } {
+pub fn StoredPost.to_post(stored: StoredPost) -> Post fails { BlogError } {
+    let row = stored.row.clone()
     try {
         let new = NewPost {
             author: blog_backend.shared.kernel.UserId.of(row.author_id.to_u64()),
             title: Title.of(row.title)?,
             slug: Slug.of(row.slug)?,
             content: Markdown.of(row.content)?,
-            tags: Tags.of([tag.tag.clone() for tag in tags])?,
+            tags: Tags.of([tag.tag.clone() for tag in stored.tags])?,
             created_at: std.time.Timestamp { ns: row.created_at },
         }
         Post.restore(row.id.to_u64(), new, row.to_status()?, std.time.Timestamp { ns: row.updated_at })

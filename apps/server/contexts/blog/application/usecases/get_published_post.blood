@@ -1,7 +1,10 @@
 namespace blog_backend.blog
 
 /// Drafts and archived posts are `Missing`.
-pub fn get_published_post(slug: str) -> PublishedPostOutput
+@derive(Copy)
+pub struct GetPublishedPost {}
+
+pub fn GetPublishedPost.execute(slug: str) -> PublishedPostOutput
     needs { PostRepository, AuthorDirectory, MarkdownRenderer }
     fails { BlogError }
 {

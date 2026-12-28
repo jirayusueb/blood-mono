@@ -1,6 +1,9 @@
 namespace blog_backend.blog
 
-pub fn update_post(input: UpdatePostInput) -> OwnPostOutput needs { PostRepository, std.sys.Clock } fails { BlogError } {
+@derive(Copy)
+pub struct UpdatePost {}
+
+pub fn UpdatePost.execute(input: UpdatePostInput) -> OwnPostOutput needs { PostRepository, std.sys.Clock } fails { BlogError } {
     let now = std.sys.Clock.wall()
     change_own_post(OwnPostInput { id: input.id, author: input.author }, { post =>
         let readdressed = post.change_slug(Slug.of(input.slug)?, now)?

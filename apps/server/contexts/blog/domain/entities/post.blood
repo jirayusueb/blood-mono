@@ -20,15 +20,17 @@ pub struct Post {
     priv tags: Tags,
     priv status: PostStatus,
     priv updated_at: std.time.Timestamp,
+    priv deleted_at: Option<std.time.Timestamp>,
 }
 
-pub fn Post.draft(id: u64, new: NewPost) -> Post { Post.restore(id, new, .Draft, new.created_at) }
+/// A new post is a draft.
+pub fn Post.create(id: u64, new: NewPost) -> Post { Post.restore(id, new, .Draft, new.created_at) }
 
-/// Only for repository adapters.
+/// Only for repository adapters, which never read a deleted post back.
 pub fn Post.restore(id: u64, new: NewPost, status: PostStatus, updated_at: std.time.Timestamp) -> Post {
     Post {
         id, author: new.author, title: new.title.clone(), slug: new.slug.clone(),
-        content: new.content.clone(), tags: new.tags.clone(), status, updated_at,
+        content: new.content.clone(), tags: new.tags.clone(), status, updated_at, deleted_at: .None,
     }
 }
 
@@ -62,8 +64,10 @@ pub fn Post.archive(p: Post) -> Post fails { BlogError } {
     Post { status, ..p.clone() }
 }
 
-pub fn Post.ensure_deletable(p: Post) fails { BlogError } {
+/// Kept in the store, but gone for everyone, its author included.
+pub fn Post.delete(p: Post, now: std.time.Timestamp) -> Post fails { BlogError } {
     if !(p.status is .Draft) { fail .NotDraft }
+    Post { deleted_at: .Some(now), ..p.clone() }
 }
 
 pub fn Post.is_public(p: Post) -> bool { p.status is .Published { .. } }
@@ -85,6 +89,8 @@ pub fn Post.tags(p: Post) -> Tags { p.tags.clone() }
 pub fn Post.status(p: Post) -> PostStatus { p.status }
 
 pub fn Post.updated_at(p: Post) -> std.time.Timestamp { p.updated_at }
+
+pub fn Post.deleted_at(p: Post) -> Option<std.time.Timestamp> { p.deleted_at }
 
 pub fn Post.published_at(p: Post) -> Option<std.time.Timestamp> {
     match p.status {
