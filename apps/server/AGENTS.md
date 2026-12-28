@@ -35,8 +35,8 @@ holds what belongs to the program as a whole.
 - Entities never leave the application layer: use cases take an Input and return an Output, and routes speak Request
   and Response. DTOs and mappers have their own folders, one to a file.
 - A context never uses another's code. It declares a port in its own terms, and an adapter in `acl/` translates.
-- Writes that must all happen or none go in one unit of work, from the shared kernel: begin it once the slow parts are
-  done, pass it to each write, and roll it back with `errdefer`.
+- Writes that must all happen or none go in one `UnitOfWork.run` from the shared kernel, once the slow parts are done,
+  with its work passed to each write.
 - Deleting a post is an entity's method that marks it, never a `DELETE`. Every new query on posts leaves deleted ones
   out, and what was unique about one is free again.
 - Each context has its own errors, and turns them into the shared kernel's `AppError` in `application/mappers/`. Only

@@ -1,5 +1,0 @@
-namespace blog_backend.auth
-
-pub fn AuthError.of_unit_of_work(e: blog_backend.shared.kernel.UnitOfWorkError) -> AuthError {
-    AuthError.Internal { detail: e.detail.clone() }
-}

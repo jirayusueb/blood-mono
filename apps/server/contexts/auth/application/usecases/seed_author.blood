@@ -30,9 +30,11 @@ priv fn store_author(known: Option<AuthUser>, input: SeedAuthorInput, hash: Pass
     needs { UserDirectory, AccountRepository, blog_backend.shared.kernel.UnitOfWork }
     fails { AuthError }
 {
-    let work = blog_backend.shared.kernel.UnitOfWork.begin() catch { e => fail AuthError.of_unit_of_work(e) }
-    errdefer blog_backend.shared.kernel.UnitOfWork.rollback(work)
-    let user = known ?? UserDirectory.register(work, input.email, input.name)?
-    AccountRepository.add(work, Account.create(user.id, hash))?
-    blog_backend.shared.kernel.UnitOfWork.commit(work) catch { e => fail AuthError.of_unit_of_work(e) }
+    blog_backend.shared.kernel.UnitOfWork.run({ work =>
+        let user = known ?? UserDirectory.register(work, input.email, input.name)?
+        AccountRepository.add(work, Account.create(user.id, hash))?
+    }) catch {
+        blog_backend.shared.kernel.UnitOfWorkError { detail } => fail AuthError.Internal { detail: detail.clone() },
+        _ => ?,
+    }
 }
