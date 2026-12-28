@@ -8,7 +8,7 @@ pub struct Slug { priv value: str }
 /// A slug cleans up to itself, so this reads titles, typed slugs and stored ones alike.
 pub fn Slug.of(s: str) -> Slug fails { BlogError } {
     let value = words_joined(s)
-    if value.is_empty() || char_count(value) > MAX_SLUG_CHARS { fail .BadSlug }
+    if value.is_empty() || std.text.char_count(value) > MAX_SLUG_CHARS { fail .BadSlug }
     Slug { value }
 }
 
@@ -20,7 +20,7 @@ pub fn Slug.from_title(title: Title) -> Slug fails { BlogError } {
     let count: u64 = 0
     for c in words_joined(title.value()).chars() {
         if count == MAX_SLUG_CHARS {
-            if c != '-' && char_count(whole_words) * 2 >= MAX_SLUG_CHARS { cut = whole_words }
+            if c != '-' && std.text.char_count(whole_words) * 2 >= MAX_SLUG_CHARS { cut = whole_words }
             break
         }
         if c == '-' { whole_words = cut.clone() }

@@ -8,7 +8,7 @@ pub struct Tag { priv value: str }
 
 pub fn Tag.of(s: str) -> Tag fails { BlogError } {
     let value = std.text.lower(s.trim())
-    if value.is_empty() || char_count(value) > MAX_TAG_CHARS { fail .BadTags }
+    if value.is_empty() || std.text.char_count(value) > MAX_TAG_CHARS { fail .BadTags }
     Tag { value }
 }
 

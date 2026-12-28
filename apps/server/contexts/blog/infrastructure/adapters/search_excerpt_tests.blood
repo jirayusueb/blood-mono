@@ -6,7 +6,7 @@ test "an excerpt shows the words around the first match" {
     let long = "${std.text.repeat("before ", 40)}The Needle is here ${std.text.repeat("after ", 60)}"
     let found = excerpt(long, "needle")?
     assert found.starts_with("…before ") && found.contains("The Needle is here") && found.ends_with(" after…")
-    assert char_count(found) <= EXCERPT_CHARS + 2
+    assert std.text.char_count(found) <= EXCERPT_CHARS + 2
     assert excerpt("restart, then\n\nstart", "start")? == "restart, then start"
     assert excerpt("nothing like it", "tag")? == "nothing like it"
     assert excerpt("", "tag")? == ""

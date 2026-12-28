@@ -1,7 +1,0 @@
-namespace blog_backend.blog
-
-priv fn char_count(s: str) -> u64 {
-    let n: u64 = 0
-    for _ in s.chars() { n = n + 1 }
-    n
-}
