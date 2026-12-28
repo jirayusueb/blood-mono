@@ -31,6 +31,8 @@ the program as a whole.
 - Entities never leave the application layer: use cases take an Input and return an Output, and routes speak Request
   and Response. DTOs and mappers have their own folders, one to a file.
 - A context never uses another's code. It declares a port in its own terms, and an adapter in `acl/` translates.
+- Each context has its own errors, and turns them into the shared kernel's `AppError` in `application/mappers/`. Only
+  the kernel says which kind gets which HTTP status.
 - Raise errors with `fails` and pass them on with `?`. In a `catch`, name the failure you expect and pass on the
   rest; never swallow it. Undo a half-done step with `errdefer`. Convert foreign errors at the edge.
 - Saving says which version was read, and is refused when the stored one is newer: apply the change to that one again.

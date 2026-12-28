@@ -24,8 +24,10 @@ pub layer WebEdge(move web_origins: Vec<str>): http.App needs { http.App } {
             .None => true,
         }
         if !safe && !known {
-            let problem = blog_backend.shared.kernel.problem(403, "unknown-origin", "This origin is not in WEB_ORIGINS.")
-            return http.Response.problem(problem)
+            let refused = blog_backend.shared.kernel.AppError.Forbidden {
+                name: "unknown-origin", message: "This origin is not in WEB_ORIGINS.",
+            }
+            return http.Response.problem(refused.to_problem())
         }
         let response = http.App.handle(mut req)
         req.apply_cors(mut response, cors)

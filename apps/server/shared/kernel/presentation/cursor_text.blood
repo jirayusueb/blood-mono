@@ -8,8 +8,9 @@ pub fn Cursor.to_text(cursor: Cursor) -> str {
 
 pub fn Cursor.of_text(text: str) -> Cursor fails { http.Answered } {
     parse_cursor(text) catch {
-        _ => fail http.Answered {
-            answer: http.Response.problem(problem(400, "bad-cursor", "This is not a cursor from an earlier page.")),
+        _ => {
+            let bad = AppError.Validation { name: "bad-cursor", message: "This is not a cursor from an earlier page." }
+            fail http.Answered { answer: http.Response.problem(bad.to_problem()) }
         },
     }
 }
@@ -25,15 +26,9 @@ priv fn parse_cursor(text: str) -> Cursor fails { std.Malformed, std.Overflow, s
 
 /// What `?cursor=` holds, absent on the first page.
 pub fn cursor_from(query: Option<str>) -> Option<Cursor> fails { http.Answered } {
-    match query {
-        .Some(text) => .Some(Cursor.of_text(text)?),
-        .None => .None,
-    }
+    query.clone().map({ move text => Cursor.of_text(text)? })
 }
 
 pub fn next_cursor_text(next: Option<Cursor>) -> Option<str> {
-    match next {
-        .Some(cursor) => .Some(cursor.to_text()),
-        .None => .None,
-    }
+    next.map({ move cursor => cursor.to_text() })
 }

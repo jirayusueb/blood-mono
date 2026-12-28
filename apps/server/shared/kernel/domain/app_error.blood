@@ -1,0 +1,15 @@
+namespace blog_backend.shared.kernel
+
+/// What went wrong, in the few kinds every context shares. A context raises errors of its own and turns them into
+/// these at its edge, so that what a kind means to a client is decided once.
+/// Clients tell errors apart by `name`; `message` says the same to people and never holds secrets.
+@derive(Eq, Show)
+pub enum AppError {
+    Validation { name: str, message: str },
+    Unauthorized { name: str, message: str },
+    Forbidden { name: str, message: str },
+    NotFound { name: str, message: str },
+    Conflict { name: str, message: str },
+    /// Ours to fix. `detail` is for the log alone.
+    Internal { detail: str },
+}

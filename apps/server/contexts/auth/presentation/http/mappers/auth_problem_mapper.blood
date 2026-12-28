@@ -2,11 +2,7 @@ namespace blog_backend.auth
 
 impl http.Problem for AuthError {
     fn into_problem(move value: Self) -> http.ProblemDetails {
-        match value {
-            .InvalidCredentials => blog_backend.shared.kernel.problem(401, "invalid-credentials", "The email or the password is wrong."),
-            // Only the seed can fail with the first four, and it runs before there is anyone to answer.
-            .BadPassword | .BadEmail | .BadName | .EmailTaken | .BadCookieSettings { .. } | .Internal { .. } => http.ProblemDetails.from_status(500),
-        }
+        value.to_app_error().to_problem()
     }
 }
 
