@@ -18,10 +18,7 @@ pub layer SessionRepository.Sql: SessionRepository needs { sql.Db } {
             """.query_opt<SessionRow>() catch {
             e => fail AuthError.of_sql(e),
         }
-        match found {
-            .Some(row) => .Some(row.to_session()),
-            .None => .None,
-        }
+        found.map({ move row => row.to_session() })
     }
 
     fn replace(session: Session) -> bool fails { AuthError } {

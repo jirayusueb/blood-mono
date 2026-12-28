@@ -1,6 +1,9 @@
 namespace blog_backend.auth
 
-pub fn renew_session(token: str) -> Option<RenewedSessionOutput>
+@derive(Copy)
+pub struct RenewSession {}
+
+pub fn RenewSession.execute(token: str) -> Option<RenewedSessionOutput>
     needs { UserDirectory, SessionRepository, std.sys.Clock }
     fails { AuthError }
 {

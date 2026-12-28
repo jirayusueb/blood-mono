@@ -8,6 +8,4 @@ pub service UserRepository {
     /// Fails `EmailTaken`. The store decides, so two at once can't both succeed.
     fn add(email: Email, name: DisplayName) -> User fails { UserError }
 
-    /// False when the id is gone.
-    fn remove(id: blog_backend.shared.kernel.UserId) -> bool fails { UserError }
 }

@@ -2,13 +2,15 @@ namespace blog_backend.auth
 
 pub layer AccountRepository.Sql: AccountRepository needs { sql.Db } {
 
-    fn add(account: Account) fails { AuthError } {
+    fn add(work: blog_backend.shared.kernel.Work, account: Account) fails { AuthError } {
         let row = AccountRow.of(account)
-        let _ = sql"""
-            INSERT INTO accounts (user_id, provider_id, account_id, password_hash)
-            VALUES (${row.user_id}, ${row.provider_id}, ${row.account_id}, ${row.password_hash})
-            """.exec() catch {
-            e => fail AuthError.of_sql(e),
+        provide { sql.InTx(work.id()) } {
+            let _ = sql"""
+                INSERT INTO accounts (user_id, provider_id, account_id, password_hash)
+                VALUES (${row.user_id}, ${row.provider_id}, ${row.account_id}, ${row.password_hash})
+                """.exec() catch {
+                e => fail AuthError.of_sql(e),
+            }
         }
     }
 
@@ -20,9 +22,6 @@ pub layer AccountRepository.Sql: AccountRepository needs { sql.Db } {
             """.query_opt<AccountRow>() catch {
             e => fail AuthError.of_sql(e),
         }
-        match found {
-            .Some(row) => .Some(row.to_account()?),
-            .None => .None,
-        }
+        found.map({ move row => row.to_account()? })
     }
 }

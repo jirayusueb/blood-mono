@@ -10,32 +10,35 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, sql.Error, BadSetting
         let author = author()?
         provide { log.Stderr(log_config()?), sql.sqlite.Open(path, .{}) } {
             let applied = sql.migrate(all_migrations())?
-            // Each step wraps the one before it, so requests travel from the last to the first.
             provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie) } {
-                match author {
-                    .Some(input) => match blog_backend.auth.seed_author(input)? {
-                        .Added => std.Log.info("author account created", []),
-                        .Unchanged => {},
-                        .OtherPassword => std.Log.warn("AUTHOR_PASSWORD is ignored: the account keeps its password", []),
-                    },
-                    .None => std.Log.warn("no AUTHOR_EMAIL, so no account is made", []),
-                }
-                provide { blog_backend.blog.Blog.Logged, blog_backend.auth.Auth.Logged } {
-                    provide { Api.Mounts, Api.App } {
-                        provide { ProblemAnswers } {
-                            provide { WebEdge(move origins) } {
-                                provide { RequestLog } {
-                                    std.Log.info("listening on http://localhost:8080", [
-                                        .Str("db", path),
-                                        .Uint("migrations_applied", applied),
-                                    ])
-                                    http.serve(8080)?
-                                }
-                            }
-                        }
-                    }
+                make_author(author)?
+                // Each layer wraps the ones before it, so a request passes them from the last to the first.
+                provide {
+                    blog_backend.blog.Blog.Logged, blog_backend.auth.Auth.Logged, Api.Mounts, Api.App,
+                    ProblemAnswers, WebEdge(move origins), RequestLog
+                } {
+                    std.Log.info("listening on http://localhost:8080", [
+                        .Str("db", path),
+                        .Uint("migrations_applied", applied),
+                    ])
+                    http.serve(8080)?
                 }
             }
         }
+    }
+}
+
+priv fn make_author(author: Option<blog_backend.auth.SeedAuthorInput>)
+    needs { blog_backend.auth.UserDirectory, blog_backend.auth.AccountRepository, blog_backend.auth.PasswordHasher, blog_backend.shared.kernel.UnitOfWork, std.Log }
+    fails { blog_backend.auth.AuthError }
+{
+    let .Some(input) = author else {
+        std.Log.warn("no AUTHOR_EMAIL, so no account is made", [])
+        return
+    }
+    match blog_backend.auth.SeedAuthor.execute(input)? {
+        .Added => std.Log.info("author account created", []),
+        .Unchanged => {},
+        .OtherPassword => std.Log.warn("AUTHOR_PASSWORD is ignored: the account keeps its password", []),
     }
 }

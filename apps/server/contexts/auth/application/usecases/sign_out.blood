@@ -1,5 +1,8 @@
 namespace blog_backend.auth
 
-pub fn sign_out(token: str) needs { SessionRepository } fails { AuthError } {
+@derive(Copy)
+pub struct SignOut {}
+
+pub fn SignOut.execute(token: str) needs { SessionRepository } fails { AuthError } {
     let _ = SessionRepository.remove(SessionToken.of(token).fingerprint())?
 }

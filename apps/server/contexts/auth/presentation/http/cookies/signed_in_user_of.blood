@@ -1,0 +1,11 @@
+namespace blog_backend.auth
+
+/// For other contexts, so they never learn the cookie's name or what a token looks like.
+pub fn signed_in_user_of(cookie_header: Option<str>) -> Option<AuthUserOutput>
+    needs { UserDirectory, SessionRepository, std.sys.Clock }
+    fails { AuthError }
+{
+    let .Some(header) = cookie_header else { return .None }
+    let .Some(token) = http.Cookie.get(header, "session_token") else { return .None }
+    FindSignedInUser.execute(token)?
+}

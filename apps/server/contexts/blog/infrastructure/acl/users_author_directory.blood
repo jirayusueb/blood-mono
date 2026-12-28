@@ -2,7 +2,7 @@ namespace blog_backend.blog
 
 pub layer AuthorDirectory.Users: AuthorDirectory needs { blog_backend.users.UserRepository } {
     fn name_of(author: blog_backend.shared.kernel.UserId) -> Option<str> fails { BlogError } {
-        let user = blog_backend.users.get_user(author) catch {
+        let user = blog_backend.users.GetUser.execute(author) catch {
             blog_backend.users.UserError.Missing(_) => return .None,
             e => fail .Internal { detail: "users: $e" },
         }

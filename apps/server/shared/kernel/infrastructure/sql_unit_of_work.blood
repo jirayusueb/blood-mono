@@ -1,0 +1,12 @@
+namespace blog_backend.shared.kernel
+
+/// A write joins the work with `sql.InTx(work.id())`, in the adapter that makes it.
+pub layer UnitOfWork.Sql: UnitOfWork needs { sql.Db } {
+    fn begin() -> Work fails { UnitOfWorkError } {
+        Work.of(sql.Db.begin(.Immediate) catch { e => fail UnitOfWorkError { detail: "sql: $e" } })
+    }
+    fn commit(work: Work) fails { UnitOfWorkError } {
+        sql.Db.commit(work.id()) catch { e => fail UnitOfWorkError { detail: "sql: $e" } }
+    }
+    fn rollback(work: Work) { let _ = (try sql.Db.rollback(work.id())).ok() }
+}

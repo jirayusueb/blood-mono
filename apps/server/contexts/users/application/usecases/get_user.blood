@@ -1,6 +1,9 @@
 namespace blog_backend.users
 
-pub fn get_user(id: blog_backend.shared.kernel.UserId) -> UserOutput needs { UserRepository } fails { UserError } {
+@derive(Copy)
+pub struct GetUser {}
+
+pub fn GetUser.execute(id: blog_backend.shared.kernel.UserId) -> UserOutput needs { UserRepository } fails { UserError } {
     let found = UserRepository.find(id)?
     UserOutput.of(found ?? fail .Missing(id))
 }

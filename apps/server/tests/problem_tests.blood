@@ -12,56 +12,51 @@ priv fn is_problem(answer: http.TestRes, status: u16, name: str) -> bool fails {
 
 test "every error answer is a problem, and one that is ours names itself" {
     let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
-    provide { std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null, sql.sqlite.MemoryWith(migrations: all_migrations()) } {
-        provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie) } {
-            provide { blog_backend.blog.Blog.Logged, blog_backend.auth.Auth.Logged } {
-                provide { Api.Mounts, Api.App } {
-                    provide { ProblemAnswers } {
-                        provide { WebEdge([WEB]), http.Exchange.FromApp } {
-                            let server = http.TestServer.new()?
-                            let ada = signed_in(server, "ada@example.com", "Ada")?
-                            let short = "{\"email\":\"ada@example.com\",\"password\":\"short\"}"
-                            assert is_problem(server.call(http.TestReq.post("/v1/auth/sign-in/email").body_json(short)), 401, "invalid-credentials")?
-                            assert is_problem(server.get("/v1/blog/me/posts"), 401, "signed-out")?
-                            assert is_problem(server.get("/v1/blog/posts?cursor=nonsense"), 400, "bad-cursor")?
-                            assert is_problem(server.get("/v1/blog/posts/none"), 404, "post-missing")?
+    provide {
+        std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null,
+        sql.sqlite.MemoryWith(migrations: all_migrations()), Blog.Live, Users.Live, Auth.Live,
+        blog_backend.auth.Auth.Http(move cookie), blog_backend.blog.Blog.Logged, blog_backend.auth.Auth.Logged,
+        Api.Mounts, Api.App, ProblemAnswers, WebEdge([WEB]), http.Exchange.FromApp
+    } {
+        let server = http.TestServer.new()?
+        let ada = signed_in(server, "ada@example.com", "Ada")?
+        let short = "{\"email\":\"ada@example.com\",\"password\":\"short\"}"
+        assert is_problem(server.call(http.TestReq.post("/v1/auth/sign-in/email").body_json(short)), 401, "invalid-credentials")?
+        assert is_problem(server.get("/v1/blog/me/posts"), 401, "signed-out")?
+        assert is_problem(server.get("/v1/blog/posts?cursor=nonsense"), 400, "bad-cursor")?
+        assert is_problem(server.get("/v1/blog/posts/none"), 404, "post-missing")?
 
-                            assert server.call(http.TestReq.post("/v1/blog/posts").header("Cookie", ada).body_json(POST)).status == 201
-                            assert is_problem(server.call(http.TestReq.post("/v1/blog/posts").header("Cookie", ada).body_json(POST)), 409, "slug-taken")?
-                            assert is_problem(server.call(http.TestReq.post("/v1/blog/posts/1/publish").header("Cookie", ada)), 400, "empty-content")?
-                            assert is_problem(server.call(http.TestReq.post("/v1/blog/posts/1/archive").header("Cookie", ada)), 409, "not-published")?
+        assert server.call(http.TestReq.post("/v1/blog/posts").header("Cookie", ada).body_json(POST)).status == 201
+        assert is_problem(server.call(http.TestReq.post("/v1/blog/posts").header("Cookie", ada).body_json(POST)), 409, "slug-taken")?
+        assert is_problem(server.call(http.TestReq.post("/v1/blog/posts/1/publish").header("Cookie", ada)), 400, "empty-content")?
+        assert is_problem(server.call(http.TestReq.post("/v1/blog/posts/1/archive").header("Cookie", ada)), 409, "not-published")?
 
-                            for (field, name) in [
-                                ("\"title\":\" \",\"slug\":\"a\",\"content\":\"\",\"tags\":[]", "bad-title"),
-                                ("\"title\":\"A\",\"slug\":\"!\",\"content\":\"\",\"tags\":[]", "bad-slug"),
-                                ("\"title\":\"A\",\"slug\":\"a\",\"content\":\"\",\"tags\":[\" \"]", "bad-tags"),
-                                ("\"title\":\"A\",\"slug\":\"a\",\"content\":\"${"x".repeat(200001)}\",\"tags\":[]", "bad-content"),
-                            ] {
-                                let refused = server.call(http.TestReq.put("/v1/blog/posts/1").header("Cookie", ada).body_json("{$field}"))
-                                assert is_problem(refused, 400, name)?
-                            }
-                            assert is_problem(server.get("/v1/blog/search?q=!"), 400, "bad-search")?
-
-                            let text = "{\"title\":\"Same\",\"slug\":\"same\",\"content\":\"text\",\"tags\":[]}"
-                            assert server.call(http.TestReq.put("/v1/blog/posts/1").header("Cookie", ada).body_json(text)).status == 200
-                            assert server.call(http.TestReq.post("/v1/blog/posts/1/publish").header("Cookie", ada)).status == 200
-                            assert is_problem(server.call(http.TestReq.delete("/v1/blog/posts/1").header("Cookie", ada)), 409, "not-draft")?
-                            let moved = text.replace("same", "moved")
-                            assert is_problem(server.call(http.TestReq.put("/v1/blog/posts/1").header("Cookie", ada).body_json(moved)), 409, "slug-locked")?
-
-                            // These never reach a context.
-                            assert is_problem(server.call(http.TestReq.delete("/v1/blog/posts").header("Origin", "https://evil.example")), 403, "unknown-origin")?
-                            assert is_problem(server.get("/nowhere"), 404, "")?
-                            let wrong = server.call(http.TestReq.delete("/v1/blog/posts"))
-                            assert is_problem(wrong, 405, "")? && wrong.has_header("Allow")
-
-                            sql.exec_script("DROP TABLE post_tags; DROP TABLE posts")?
-                            let broken = server.get("/v1/blog/posts")
-                            assert is_problem(broken, 500, "")? && !broken.body_text()?.contains("sql")
-                        }
-                    }
-                }
-            }
+        for (field, name) in [
+            ("\"title\":\" \",\"slug\":\"a\",\"content\":\"\",\"tags\":[]", "bad-title"),
+            ("\"title\":\"A\",\"slug\":\"!\",\"content\":\"\",\"tags\":[]", "bad-slug"),
+            ("\"title\":\"A\",\"slug\":\"a\",\"content\":\"\",\"tags\":[\" \"]", "bad-tags"),
+            ("\"title\":\"A\",\"slug\":\"a\",\"content\":\"${"x".repeat(200001)}\",\"tags\":[]", "bad-content"),
+        ] {
+            let refused = server.call(http.TestReq.put("/v1/blog/posts/1").header("Cookie", ada).body_json("{$field}"))
+            assert is_problem(refused, 400, name)?
         }
+        assert is_problem(server.get("/v1/blog/search?q=!"), 400, "bad-search")?
+
+        let text = "{\"title\":\"Same\",\"slug\":\"same\",\"content\":\"text\",\"tags\":[]}"
+        assert server.call(http.TestReq.put("/v1/blog/posts/1").header("Cookie", ada).body_json(text)).status == 200
+        assert server.call(http.TestReq.post("/v1/blog/posts/1/publish").header("Cookie", ada)).status == 200
+        assert is_problem(server.call(http.TestReq.delete("/v1/blog/posts/1").header("Cookie", ada)), 409, "not-draft")?
+        let moved = text.replace("same", "moved")
+        assert is_problem(server.call(http.TestReq.put("/v1/blog/posts/1").header("Cookie", ada).body_json(moved)), 409, "slug-locked")?
+
+        // These never reach a context.
+        assert is_problem(server.call(http.TestReq.delete("/v1/blog/posts").header("Origin", "https://evil.example")), 403, "unknown-origin")?
+        assert is_problem(server.get("/nowhere"), 404, "")?
+        let wrong = server.call(http.TestReq.delete("/v1/blog/posts"))
+        assert is_problem(wrong, 405, "")? && wrong.has_header("Allow")
+
+        sql.exec_script("DROP TABLE post_tags; DROP TABLE posts")?
+        let broken = server.get("/v1/blog/posts")
+        assert is_problem(broken, 500, "")? && !broken.body_text()?.contains("sql")
     }
 }

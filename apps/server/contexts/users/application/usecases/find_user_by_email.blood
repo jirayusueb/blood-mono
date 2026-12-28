@@ -1,8 +1,8 @@
 namespace blog_backend.users
 
-pub fn find_user_by_email(email: str) -> Option<UserOutput> needs { UserRepository } fails { UserError } {
-    match UserRepository.find_by_email(Email.of(email)?)? {
-        .Some(user) => .Some(UserOutput.of(user)),
-        .None => .None,
-    }
+@derive(Copy)
+pub struct FindUserByEmail {}
+
+pub fn FindUserByEmail.execute(email: str) -> Option<UserOutput> needs { UserRepository } fails { UserError } {
+    UserRepository.find_by_email(Email.of(email)?)?.map({ move user => UserOutput.of(user) })
 }

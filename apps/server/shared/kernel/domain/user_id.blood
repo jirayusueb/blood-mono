@@ -1,6 +1,6 @@
 /// The shared kernel: the few types that mean exactly the same thing in every context, so they
-/// need no translation between them. Keep entities, rules and ports out of here; a context that
-/// wants another's data goes through a port of its own.
+/// need no translation between them. Keep entities and rules out of here, and every port but the unit of
+/// work, which can span contexts; a context that wants another's data goes through a port of its own.
 namespace blog_backend.shared.kernel
 
 @derive(Eq, Show, Copy)

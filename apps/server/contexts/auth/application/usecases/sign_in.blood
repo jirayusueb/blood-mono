@@ -2,7 +2,10 @@ namespace blog_backend.auth
 
 /// Every mismatch fails the same `InvalidCredentials`, and an unknown email costs a hash too, so
 /// neither the answer nor its timing says which emails exist.
-pub fn sign_in(input: SignInInput) -> SignedInOutput
+@derive(Copy)
+pub struct SignIn {}
+
+pub fn SignIn.execute(input: SignInInput) -> SignedInOutput
     needs { UserDirectory, AccountRepository, SessionRepository, PasswordHasher, TokenGenerator, std.sys.Clock }
     fails { AuthError }
 {
@@ -25,7 +28,7 @@ priv fn start_session(user: AuthUser) -> SignedInOutput
     fails { AuthError }
 {
     let token = TokenGenerator.generate()?
-    let session = Session.start(token, user.id, std.sys.Clock.wall())
+    let session = Session.create(token, user.id, std.sys.Clock.wall())
     SessionRepository.add(session)?
     SignedInOutput.of(user, session, token)
 }

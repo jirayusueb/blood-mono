@@ -21,7 +21,7 @@ pub layer Auth.Http(move session_cookie: SessionCookie): Auth
     needs { UserDirectory, AccountRepository, SessionRepository, PasswordHasher, TokenGenerator, std.sys.Clock }
 {
     fn sign_in(request: SignInRequest) -> http.With<SignedInResponse> fails { AuthError } {
-        let output = blog_backend.auth.sign_in(request.to_input())?
+        let output = blog_backend.auth.SignIn.execute(request.to_input())?
         let set_cookie = session_cookie.issue(output.token)?
         http.With.ok(SignedInResponse.of(output))
             .with_header("Set-Cookie", set_cookie)
@@ -29,13 +29,13 @@ pub layer Auth.Http(move session_cookie: SessionCookie): Auth
     }
 
     fn sign_out(cookie_token: Option<str>) -> http.With<()> fails { AuthError } {
-        if cookie_token is .Some(token) { blog_backend.auth.sign_out(token)? }
+        if cookie_token is .Some(token) { blog_backend.auth.SignOut.execute(token)? }
         http.With.new(204, ()).with_header("Set-Cookie", session_cookie.clear()?)
     }
 
     fn get_session(cookie_token: Option<str>) -> http.With<Option<SignedInResponse>> fails { AuthError } {
         let found: Option<RenewedSessionOutput> = match cookie_token {
-            .Some(token) => renew_session(token)?,
+            .Some(token) => RenewSession.execute(token)?,
             .None => .None,
         }
         let .Some(output) = found else {

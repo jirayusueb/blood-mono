@@ -18,5 +18,5 @@ pub fn AccountRow.of(account: Account) -> AccountRow {
 
 pub fn AccountRow.to_account(row: AccountRow) -> Account fails { AuthError } {
     let encoded = row.password_hash.clone() ?? fail .Internal { detail: "the password account of user ${row.user_id} has no hash" }
-    Account.with_password(blog_backend.shared.kernel.UserId.of(row.user_id.to_u64()), PasswordHash.of(encoded))
+    Account.restore(blog_backend.shared.kernel.UserId.of(row.user_id.to_u64()), PasswordHash.of(encoded))
 }

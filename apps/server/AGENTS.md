@@ -20,8 +20,8 @@ inward:
 - `infrastructure/`: adapters, the only place with queries; migrations; and `acl/`, the way to other contexts.
 - `presentation/`: routes, and turning errors into answers.
 
-`shared/kernel/` holds the few types that mean the same everywhere. Keep it tiny. `bootstrap/` holds what belongs to
-the program as a whole.
+`shared/kernel/` holds the few things that mean the same everywhere, in the same layers. Keep it tiny. `bootstrap/`
+holds what belongs to the program as a whole.
 
 ## Design rules
 
@@ -31,12 +31,15 @@ the program as a whole.
 - Entities never leave the application layer: use cases take an Input and return an Output, and routes speak Request
   and Response. DTOs and mappers have their own folders, one to a file.
 - A context never uses another's code. It declares a port in its own terms, and an adapter in `acl/` translates.
+- Writes that must all happen or none go in one unit of work, from the shared kernel: begin it once the slow parts are
+  done, pass it to each write, and roll it back with `errdefer`.
 - Each context has its own errors, and turns them into the shared kernel's `AppError` in `application/mappers/`. Only
   the kernel says which kind gets which HTTP status.
 - Raise errors with `fails` and pass them on with `?`. In a `catch`, name the failure you expect and pass on the
   rest; never swallow it. Undo a half-done step with `errdefer`. Convert foreign errors at the edge.
 - Saving says which version was read, and is refused when the stored one is newer: apply the change to that one again.
-- A repository adds, finds, replaces and removes. An entity's method is named after what happens to it.
+- A repository adds, finds and replaces, and removes only what need not be kept, such as a session. An
+  entity's method is named after what happens to it.
 
 ## HTTP
 

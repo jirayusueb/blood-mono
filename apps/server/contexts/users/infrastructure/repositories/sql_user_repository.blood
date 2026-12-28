@@ -4,10 +4,7 @@ pub layer UserRepository.Sql: UserRepository needs { sql.Db } {
 
     fn find(id: blog_backend.shared.kernel.UserId) -> Option<User> fails { UserError } {
         let found = UserRow.find(id.value().to_i64()) catch { e => fail UserError.of_sql(e) }
-        match found {
-            .Some(row) => .Some(UserRow.to_user(row)?),
-            .None => .None,
-        }
+        found.map({ move row => row.to_user()? })
     }
 
     fn find_by_email(email: Email) -> Option<User> fails { UserError } {
@@ -15,10 +12,7 @@ pub layer UserRepository.Sql: UserRepository needs { sql.Db } {
         let found = sql"SELECT id, email, name FROM users WHERE email = $address".query_opt<UserRow>() catch {
             e => fail UserError.of_sql(e),
         }
-        match found {
-            .Some(row) => .Some(UserRow.to_user(row)?),
-            .None => .None,
-        }
+        found.map({ move row => row.to_user()? })
     }
 
     fn add(email: Email, name: DisplayName) -> User fails { UserError } {
@@ -28,11 +22,7 @@ pub layer UserRepository.Sql: UserRepository needs { sql.Db } {
             sql.Error.UniqueViolation => fail .EmailTaken,
             e => fail UserError.of_sql(e),
         }
-        User.restore(blog_backend.shared.kernel.UserId.of(id.to_u64()), email, name)
+        User.create(blog_backend.shared.kernel.UserId.of(id.to_u64()), email, name)
     }
 
-    fn remove(id: blog_backend.shared.kernel.UserId) -> bool fails { UserError } {
-        let changed = UserRow.delete(id.value().to_i64()) catch { e => fail UserError.of_sql(e) }
-        changed > 0
-    }
 }
