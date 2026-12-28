@@ -1,13 +1,21 @@
 namespace blog_backend.shared.kernel
 
-/// Several writes that are stored together or not at all. Pass the `Work` to each of them, `commit` at the end,
-/// and undo a failure with `errdefer UnitOfWork.rollback(work)`. It holds every other writer up, so begin only
-/// once the slow parts are done.
+/// Several writes that are stored together or not at all; `UnitOfWork.run` drives one. It holds every other
+/// writer up, so begin only once the slow parts are done.
 pub service UnitOfWork {
     fn begin() -> Work fails { UnitOfWorkError }
     fn commit(work: Work) fails { UnitOfWorkError }
     /// Can't fail: the failure that led here is the one to report. Work left open is never stored.
     fn rollback(work: Work)
+}
+
+/// Commits what `body` wrote with the `Work` it is given, or rolls it all back when `body` or the commit fails.
+pub fn UnitOfWork.run<T>(body: |Work| -> T from { body } fails E) -> T needs { UnitOfWork } fails { UnitOfWorkError, E } {
+    let work = UnitOfWork.begin()?
+    errdefer UnitOfWork.rollback(work)
+    let out = body(work)?
+    UnitOfWork.commit(work)?
+    out
 }
 
 /// What `UnitOfWork.begin` handed out.

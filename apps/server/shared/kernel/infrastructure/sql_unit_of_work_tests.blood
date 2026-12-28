@@ -1,0 +1,23 @@
+namespace blog_backend.shared.kernel
+
+@derive(Show, Copy)
+priv struct Refused {}
+
+priv fn refuse() -> u64 fails { Refused } { fail Refused {} }
+
+priv fn note(work: Work, text: str) needs { sql.Db } fails { sql.Error } {
+    provide { sql.InTx(work.id()) } { let _ = sql"INSERT INTO notes (text) VALUES ($text)".exec()? }
+}
+
+priv fn notes() -> i64 needs { sql.Db } fails { sql.Error } { sql"SELECT COUNT(*) FROM notes".scalar<i64>()? }
+
+test "a unit of work stores every write of its body, or none when the body fails" {
+    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: []), UnitOfWork.Sql } {
+        let _ = sql"CREATE TABLE notes (text TEXT NOT NULL)".exec()?
+        assert UnitOfWork.run<u64>({ work => note(work, "one")?; note(work, "two")?; 7 })? == 7
+        assert notes()? == 2
+        let outcome = UnitOfWork.run<u64>({ work => note(work, "three")?; refuse()? }) catch { Refused { .. } => 0, _ => ? }
+        assert outcome == 0
+        assert notes()? == 2
+    }
+}
