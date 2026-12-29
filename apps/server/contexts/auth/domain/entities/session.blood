@@ -1,15 +1,21 @@
 namespace blog_backend.auth
 
 /// 7 days.
-pub const SESSION_LIFETIME_SECONDS: i64 = 604800
+priv const SESSION_LIFETIME_SECONDS: i64 = 604800
 
 /// 1 day. Renewing no more often spares the store a write on every visit.
 pub const SESSION_RENEWAL_SECONDS: i64 = 86400
 
 @derive(Eq, Show)
-pub struct Session { priv fingerprint: str, priv user_id: blog_backend.shared.kernel.UserId, priv expires_at: std.time.Timestamp }
+pub struct Session {
+    priv fingerprint: str,
+    priv user_id: blog_backend.shared.kernel.UserId,
+    priv expires_at: std.time.Timestamp,
+}
 
-pub fn Session.create(token: SessionToken, user_id: blog_backend.shared.kernel.UserId, now: std.time.Timestamp) -> Session {
+pub fn Session.create(token: SessionToken, user_id: blog_backend.shared.kernel.UserId, now: std.time.Timestamp)
+    -> Session
+{
     Session { fingerprint: token.fingerprint(), user_id, expires_at: lifetime_from(now) }
 }
 
@@ -18,7 +24,9 @@ priv fn lifetime_from(now: std.time.Timestamp) -> std.time.Timestamp {
 }
 
 /// Only for repository adapters.
-pub fn Session.restore(fingerprint: str, user_id: blog_backend.shared.kernel.UserId, expires_at: std.time.Timestamp) -> Session {
+pub fn Session.restore(fingerprint: str, user_id: blog_backend.shared.kernel.UserId, expires_at: std.time.Timestamp)
+    -> Session
+{
     Session { fingerprint: fingerprint.clone(), user_id, expires_at }
 }
 
@@ -29,7 +37,9 @@ pub fn Session.is_due_for_renewal(s: Session, now: std.time.Timestamp) -> bool {
     s.is_active(now) && lifetime_from(now).ns - s.expires_at.ns >= std.time.seconds(SESSION_RENEWAL_SECONDS).ns
 }
 
-pub fn Session.renew(s: Session, now: std.time.Timestamp) -> Session { Session { expires_at: lifetime_from(now), ..s.clone() } }
+pub fn Session.renew(s: Session, now: std.time.Timestamp) -> Session {
+    Session { expires_at: lifetime_from(now), ..s.clone() }
+}
 
 pub fn Session.fingerprint(s: Session) -> str { s.fingerprint.clone() }
 

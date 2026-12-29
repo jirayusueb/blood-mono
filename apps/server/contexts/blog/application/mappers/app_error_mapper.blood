@@ -2,16 +2,32 @@ namespace blog_backend.blog
 
 pub fn BlogError.to_app_error(e: BlogError) -> blog_backend.shared.kernel.AppError {
     match e {
-        .BadTitle => .Validation { name: "bad-title", message: "A title has 1 to 200 characters." },
-        .BadSlug => .Validation { name: "bad-slug", message: "An address has 1 to 100 characters, with at least one letter or digit." },
-        .BadTags => .Validation { name: "bad-tags", message: "A post has at most 10 tags, each of 1 to 40 characters." },
+        .BadTitle => .Validation { name: "bad-title", message: "A title has 1 to $MAX_TITLE_CHARS characters." },
+        .BadSlug => .Validation {
+            name: "bad-slug",
+            message: "An address has 1 to $MAX_SLUG_CHARS characters, with at least one letter or digit.",
+        },
+        .BadTags => .Validation {
+            name: "bad-tags",
+            message: "A post has at most $MAX_TAGS tags, each of 1 to $MAX_TAG_CHARS characters.",
+        },
         .BadContent => .Validation { name: "bad-content", message: "The content is too long." },
-        .BadSearch => .Validation { name: "bad-search", message: "A search has 1 to 100 characters, with at least one letter or digit." },
+        .BadSearch => .Validation {
+            name: "bad-search",
+            message: "A search has 1 to $MAX_QUERY_CHARS characters, with at least one letter or digit.",
+        },
+        .BadCursor => .Validation { name: "bad-cursor", message: "This is not a cursor from an earlier page." },
+        .BadVersion => .Validation {
+            name: "bad-version", message: "This is not the `updated_at` of a version of the post.",
+        },
         .EmptyContent => .Validation { name: "empty-content", message: "A public post can't be empty." },
         .SignedOut => .Unauthorized { name: "signed-out", message: "Sign in first." },
         .Missing => .NotFound { name: "post-missing", message: "There is no such post." },
         .SlugTaken => .Conflict { name: "slug-taken", message: "Another post already has this address." },
         .SlugLocked => .Conflict { name: "slug-locked", message: "The address is fixed once a post has been public." },
+        .EditedElsewhere => .Conflict {
+            name: "edited-elsewhere", message: "The post has a newer version than the one that was edited.",
+        },
         .NotPublished => .Conflict { name: "not-published", message: "Only a published post can be archived." },
         .NotDraft => .Conflict { name: "not-draft", message: "Only a draft can be deleted." },
         .Internal { detail } => .Internal { detail: detail.clone() },

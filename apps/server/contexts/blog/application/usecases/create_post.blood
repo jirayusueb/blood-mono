@@ -3,11 +3,14 @@ namespace blog_backend.blog
 @derive(Copy)
 pub struct CreatePost {}
 
-pub fn CreatePost.execute(input: CreatePostInput) -> OwnPostOutput needs { PostRepository, std.sys.Clock } fails { BlogError } {
+pub fn CreatePost.execute(input: CreatePostInput) -> OwnPostOutput
+    needs { PostRepository, std.sys.Clock }
+    fails { BlogError }
+{
     let title = Title.of(input.title)?
     let slug = match input.slug {
         .Some(typed) => Slug.of(typed)?,
-        .None => Slug.from_title(title)?,
+        .None => Slug.of_title(title)?,
     }
     let new = NewPost {
         author: input.author,

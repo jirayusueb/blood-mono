@@ -1,7 +1,7 @@
 namespace blog_backend.auth
 
 /// Leaves the session's end where it is: a caller that can't send the browser a new cookie would renew
-/// the session and let the cookie run out. `renew_session` is for the one that can.
+/// the session and let the cookie run out. `RenewSession` is for the one that can.
 @derive(Copy)
 pub struct FindSignedInUser {}
 

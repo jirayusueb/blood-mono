@@ -1,9 +1,11 @@
 namespace blog_backend.blog
 
-pub layer CurrentAuthor.Auth: CurrentAuthor needs { blog_backend.auth.UserDirectory, blog_backend.auth.SessionRepository, std.sys.Clock } {
+pub layer CurrentAuthor.Auth: CurrentAuthor
+    needs { blog_backend.auth.UserDirectory, blog_backend.auth.SessionRepository, std.sys.Clock }
+{
     fn identify(credentials: Credentials) -> Option<blog_backend.shared.kernel.UserId> fails { BlogError } {
         let found = blog_backend.auth.signed_in_user_of(credentials.cookie) catch {
-            e => fail .Internal { detail: "auth: $e" },
+            e => fail BlogError.of_auth(e),
         }
         found.map({ move user => user.id })
     }

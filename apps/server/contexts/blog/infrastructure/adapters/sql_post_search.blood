@@ -1,4 +1,5 @@
-/// Ranks by where the words are, since Blood's FTS5 has no `bm25`. The score is the cursor's sort key.
+/// Ranks by where the words are, not by `bm25`: the score is the cursor's sort key, and `bm25` moves with every
+/// post that is added.
 namespace blog_backend.blog
 
 priv const IN_TITLE: i64 = 3
@@ -26,7 +27,7 @@ priv fn found_in(tx: sql.Tx, score: i64, expression: str, below: i64, count: i64
 }
 
 /// The best matches after the cursor, one score at a time. A post counts once, at its best score.
-priv fn ranked(tx: sql.Tx, expression: str, request: blog_backend.shared.kernel.PageRequest) -> Vec<(i64, i64)>
+priv fn ranked(tx: sql.Tx, expression: str, request: PageRequest) -> Vec<(i64, i64)>
     needs { sql.Db }
     fails { sql.Error }
 {
@@ -51,8 +52,8 @@ priv fn ranked(tx: sql.Tx, expression: str, request: blog_backend.shared.kernel.
 }
 
 pub layer PostSearch.Sql: PostSearch needs { sql.Db } {
-    fn search(query: SearchQuery, request: blog_backend.shared.kernel.PageRequest)
-        -> blog_backend.shared.kernel.Page<PostMatch> fails { BlogError }
+    fn search(query: SearchQuery, request: PageRequest)
+        -> Page<PostMatch> fails { BlogError }
     {
         let expression = match_expression(query)
         let scores: Vec<i64> = []
@@ -69,9 +70,9 @@ pub layer PostSearch.Sql: PostSearch needs { sql.Db } {
             let excerpt = search_excerpt(plain_text(post.content()), query)
             scored.push((scores[scored.len()], PostMatch { post: post.clone(), excerpt }))
         }
-        let page = blog_backend.shared.kernel.Page.of<(i64, PostMatch)>(move scored, request, { scored_match =>
-            blog_backend.shared.kernel.Cursor { sort_key: scored_match.0, id: scored_match.1.post.id() }
+        let page = Page.of<(i64, PostMatch)>(move scored, request, { scored_match =>
+            Cursor { sort_key: scored_match.0, id: scored_match.1.post.id() }
         })
-        blog_backend.shared.kernel.Page { items: [found.1.clone() for found in page.items], next: page.next }
+        Page { items: [found.1.clone() for found in page.items], next: page.next }
     }
 }

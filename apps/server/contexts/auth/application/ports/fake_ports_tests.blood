@@ -1,0 +1,108 @@
+namespace blog_backend.auth
+
+priv fn fake_map<V>() -> std.sync.Shared<std.sync.Mutex<std.Map<str, V>>> {
+    std.sync.Shared.new_mutex<std.Map<str, V>>(std.Map.new())
+}
+
+pub layer UserDirectory.Fake: UserDirectory {
+    let people: std.sync.Shared<std.sync.Mutex<std.Map<str, AuthUser>>> = fake_map<AuthUser>()
+
+    fn register(_work: blog_backend.shared.kernel.Work, email: str, name: str) -> AuthUser fails { AuthError } {
+        let made = std.sync.Shared.with_mutex(people, { mut m => {
+            if m.contains(email) { Option<AuthUser>.None } else {
+                let one = AuthUser { id: blog_backend.shared.kernel.UserId.of(m.len() + 1), email: email.clone(), name: name.clone() }
+                m.insert(email.clone(), one.clone())
+                Option<AuthUser>.Some(one)
+            }
+        }})
+        made ?? fail AuthError.EmailTaken
+    }
+    fn find_by_email(email: str) -> Option<AuthUser> fails { AuthError } {
+        std.sync.Shared.with_mutex(people, { m => m.get_cloned(email) })
+    }
+    fn find(id: blog_backend.shared.kernel.UserId) -> Option<AuthUser> fails { AuthError } {
+        std.sync.Shared.with_mutex(people, { m => {
+            let found: Option<AuthUser> = .None
+            m.for_each({ _, one => if one.id == id { found = Option<AuthUser>.Some(one.clone()) } })
+            found
+        }})
+    }
+}
+
+pub layer AccountRepository.Fake: AccountRepository {
+    let hashes: std.sync.Shared<std.sync.Mutex<std.Map<str, str>>> = fake_map<str>()
+
+    fn add(_work: blog_backend.shared.kernel.Work, account: Account) fails { AuthError } {
+        std.sync.Shared.with_mutex(hashes, { mut m => { m.insert("${account.user_id().value()}", account.password_hash().encoded()) } })
+    }
+    fn find_password_account(user_id: blog_backend.shared.kernel.UserId) -> Option<Account> fails { AuthError } {
+        match std.sync.Shared.with_mutex(hashes, { m => m.get_cloned("${user_id.value()}") }) {
+            .Some(encoded) => .Some(Account.restore(user_id, PasswordHash.of(encoded))),
+            .None => .None,
+        }
+    }
+}
+
+pub layer SessionRepository.Fake: SessionRepository {
+    let sessions: std.sync.Shared<std.sync.Mutex<std.Map<str, Session>>> = fake_map<Session>()
+
+    fn add(session: Session) fails { AuthError } {
+        std.sync.Shared.with_mutex(sessions, { mut m => { m.insert(session.fingerprint(), session.clone()) } })
+    }
+    fn find(fingerprint: str) -> Option<Session> fails { AuthError } {
+        std.sync.Shared.with_mutex(sessions, { m => m.get_cloned(fingerprint) })
+    }
+    fn replace(session: Session) -> bool fails { AuthError } {
+        std.sync.Shared.with_mutex(sessions, { mut m => {
+            if m.contains(session.fingerprint()) { m.insert(session.fingerprint(), session.clone()); true } else { false }
+        }})
+    }
+    fn remove(fingerprint: str) fails { AuthError } {
+        std.sync.Shared.with_mutex(sessions, { mut m => { let _ = m.remove(fingerprint) } })
+    }
+}
+
+/// The fakes store at once; the SQL adapters' tests show that a unit is all or nothing.
+pub layer blog_backend.shared.kernel.UnitOfWork.Fake: blog_backend.shared.kernel.UnitOfWork {
+    fn begin() -> blog_backend.shared.kernel.Work fails { blog_backend.shared.kernel.UnitOfWorkError } { blog_backend.shared.kernel.Work.of(1) }
+    fn commit(_work: blog_backend.shared.kernel.Work) fails { blog_backend.shared.kernel.UnitOfWorkError } {}
+    fn rollback(_work: blog_backend.shared.kernel.Work) {}
+}
+
+pub layer PasswordHasher.Fake: PasswordHasher {
+    fn hash(password: Password) -> PasswordHash fails { AuthError } { PasswordHash.of("fake:${password.expose()}") }
+    fn matches(password: Password, hash: PasswordHash) -> bool fails { AuthError } {
+        hash.encoded() == "fake:${password.expose()}"
+    }
+}
+
+pub bundle Auth.Fake = {
+    UserDirectory.Fake, AccountRepository.Fake, SessionRepository.Fake, PasswordHasher.Fake, TokenGenerator.Random,
+    blog_backend.shared.kernel.UnitOfWork.Fake
+}
+
+priv fn seed_ada(password: str) -> SeedAccountOutput
+    needs { UserDirectory, AccountRepository, PasswordHasher, blog_backend.shared.kernel.UnitOfWork }
+    fails { AuthError }
+{
+    SeedAccount.execute(SeedAccountInput { email: "ada@example.com", name: "Ada", password: password.clone() })?
+}
+
+priv fn sign_in(email: str, password: str) -> SignedInOutput
+    needs { UserDirectory, AccountRepository, SessionRepository, PasswordHasher, TokenGenerator, std.sys.Clock }
+    fails { AuthError }
+{
+    SignIn.execute(SignInInput { email: email.clone(), password: password.clone() })?
+}
+
+/// The author made by the seed, signed in.
+priv fn signed_in_author() -> SignedInOutput
+    needs {
+        UserDirectory, AccountRepository, SessionRepository, PasswordHasher, TokenGenerator,
+        blog_backend.shared.kernel.UnitOfWork, std.sys.Clock
+    }
+    fails { AuthError }
+{
+    let _ = seed_ada("correct horse")?
+    sign_in("ada@example.com", "correct horse")?
+}

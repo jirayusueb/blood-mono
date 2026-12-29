@@ -11,13 +11,13 @@ priv fn publish(title: str, tags: Vec<str>, content: str) -> Post needs { PostRe
 }
 
 priv fn titles(query: str) -> Vec<str> needs { PostSearch } fails { BlogError } {
-    let page = PostSearch.search(SearchQuery.of(query)?, blog_backend.shared.kernel.PageRequest.of(.None))?
+    let page = PostSearch.search(SearchQuery.of(query)?, PageRequest.of(.None))?
     [found.post.title().value() for found in page.items]
 }
 
 test "search finds Thai inside a run, words by their start, and only when every word is there" {
     provide {
-        std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql,
+        std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql,
         PostSearch.Sql
     } {
         let _ = publish("เริ่มต้นเขียนโปรแกรม", ["มือใหม่"], "ภาษาBloodใช้ง่าย และ **เร็ว** มาก")?
@@ -36,7 +36,7 @@ test "search finds Thai inside a run, words by their start, and only when every 
 
 test "odd input is searched for or refused, never taken for FTS5's query language" {
     provide {
-        std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql,
+        std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql,
         PostSearch.Sql
     } {
         for query in ["a\"", "\"\"\"a", "a*", "*a", "NEAR(a b)", "-a", "^a", "a'; DROP TABLE posts", "{a}: b", "꙳a", "हिन्दी", "한국어", "🙂 a", "Ⅳ", "²", "ª"] {
@@ -50,7 +50,7 @@ test "odd input is searched for or refused, never taken for FTS5's query languag
 
 test "a title counts more than a tag, and a tag more than the text, across pages" {
     provide {
-        std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql,
+        std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql,
         PostSearch.Sql
     } {
         let _ = publish("Blood one", ["blood"], "blood")?
@@ -63,9 +63,9 @@ test "a title counts more than a tag, and a tag more than the text, across pages
         assert titles("blood")? == ordered
         for size in 1..=6 {
             let seen: Vec<str> = []
-            let after: Option<blog_backend.shared.kernel.Cursor> = .None
+            let after: Option<Cursor> = .None
             for _ in 1..=6 {
-                let page = PostSearch.search(SearchQuery.of("blood")?, blog_backend.shared.kernel.PageRequest { after, size })?
+                let page = PostSearch.search(SearchQuery.of("blood")?, PageRequest { after, size })?
                 for found in page.items { seen.push(found.post.title().value()) }
                 after = page.next
                 if after is .None { break }
@@ -77,7 +77,7 @@ test "a title counts more than a tag, and a tag more than the text, across pages
 
 test "only public posts are found, as they were last saved" {
     provide {
-        std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql,
+        std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql,
         PostSearch.Sql
     } {
         let post = publish("Old name", [], "text")?

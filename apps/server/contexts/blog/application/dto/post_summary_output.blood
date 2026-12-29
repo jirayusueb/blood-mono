@@ -1,6 +1,5 @@
 namespace blog_backend.blog
 
-@derive(Eq, Show)
 pub struct PostSummaryOutput {
     pub title: str,
     pub slug: str,

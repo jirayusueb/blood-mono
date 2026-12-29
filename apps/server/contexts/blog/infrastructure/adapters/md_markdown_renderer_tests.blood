@@ -7,7 +7,15 @@ test "Markdown can't smuggle script into a reader's page" {
         assert html("**bold**")?.contains("<strong>bold</strong>")
         assert !html("<script>alert(1)</script>")?.contains("<script")
         assert !html("hi <img src=x onerror=alert(1)>")?.contains("<img")
-        for link in ["[x](javascript:alert(1))", "[x](JaVaScRiPt:alert(1))", "[x](java&#x73;cript:alert(1))", "![x](javascript:alert(1))", "<javascript:alert(1)>", "[x](data:text/html,hi)", "[x][r]\n\n[r]: javascript:alert(1)"] {
+        for link in [
+            "[x](javascript:alert(1))",
+            "[x](JaVaScRiPt:alert(1))",
+            "[x](java&#x73;cript:alert(1))",
+            "![x](javascript:alert(1))",
+            "<javascript:alert(1)>",
+            "[x](data:text/html,hi)",
+            "[x][r]\n\n[r]: javascript:alert(1)",
+        ] {
             let out = html(link)?
             assert !out.contains("href=\"j") && !out.contains("href=\"J") && !out.contains("src=\"j") && !out.contains("href=\"data")
         }

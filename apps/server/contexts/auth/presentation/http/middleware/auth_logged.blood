@@ -3,12 +3,11 @@ namespace blog_backend.auth
 /// Never logs an email, a password or a token. A run of refused sign-ins is worth noticing, so those
 /// are warnings.
 priv fn logged_answer(operation: str, e: AuthError) -> http.Answered needs { std.Log } {
-    match e {
-        .InvalidCredentials => std.Log.log(.Warn, "auth", "refused credentials", [.Str("operation", operation)]),
-        _ => {
-            let cause = "$e"
-            std.Log.log(.Error, "auth", "operation failed", [.Str("operation", operation), .Str("cause", cause)])
-        },
+    if e is .InvalidCredentials {
+        std.Log.log(.Warn, "auth", "refused credentials", [.Str("operation", operation)])
+    } else {
+        let cause = match e { .Internal { detail } => detail.clone(), _ => "$e" }
+        std.Log.log(.Error, "auth", "operation failed", [.Str("operation", operation), .Str("cause", cause)])
     }
     http.Answered { answer: http.Response.problem(e.clone()) }
 }
@@ -26,7 +25,9 @@ pub layer Auth.Logged: Auth needs { Auth, std.Log } {
             e => fail logged_answer("sign_out", e),
         }
     }
-    fn get_session(cookie_token: Option<str>) -> http.With<Option<SignedInResponse>> fails { AuthError, http.Answered } {
+    fn get_session(cookie_token: Option<str>) -> http.With<Option<SignedInResponse>>
+        fails { AuthError, http.Answered }
+    {
         Auth.get_session(cookie_token) catch {
             http.Answered { answer } => fail http.Answered { answer },
             e => fail logged_answer("get_session", e),

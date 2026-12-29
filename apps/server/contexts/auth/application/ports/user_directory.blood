@@ -8,5 +8,4 @@ pub service UserDirectory {
     fn find_by_email(email: str) -> Option<AuthUser> fails { AuthError }
 
     fn find(id: blog_backend.shared.kernel.UserId) -> Option<AuthUser> fails { AuthError }
-
 }

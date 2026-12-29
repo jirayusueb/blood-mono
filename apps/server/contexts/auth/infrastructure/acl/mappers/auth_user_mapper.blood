@@ -1,5 +1,5 @@
 namespace blog_backend.auth
 
-pub fn AuthUser.of_user(user: blog_backend.users.UserOutput) -> AuthUser {
+pub fn AuthUser.of(user: blog_backend.users.UserOutput) -> AuthUser {
     AuthUser { id: user.id, email: user.email.clone(), name: user.name.clone() }
 }

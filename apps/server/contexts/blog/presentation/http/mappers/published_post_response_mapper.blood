@@ -1,13 +1,13 @@
 namespace blog_backend.blog
 
 pub fn PublishedPostResponse.of(output: PublishedPostOutput) -> PublishedPostResponse {
-    let summary = output.summary.clone()
+    let summary = PostSummaryResponse.of(output.summary)
     PublishedPostResponse {
-        title: summary.title,
-        slug: summary.slug,
-        tags: summary.tags,
-        author_name: summary.author_name,
-        published_at: std.time.format_rfc3339(summary.published_at),
+        title: summary.title.clone(),
+        slug: summary.slug.clone(),
+        tags: summary.tags.clone(),
+        author_name: summary.author_name.clone(),
+        published_at: summary.published_at.clone(),
         html: output.html.clone(),
     }
 }

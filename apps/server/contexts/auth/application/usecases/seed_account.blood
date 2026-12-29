@@ -2,9 +2,9 @@ namespace blog_backend.auth
 
 /// The only way an account is made: nobody signs up. One that exists stays as it is.
 @derive(Copy)
-pub struct SeedAuthor {}
+pub struct SeedAccount {}
 
-pub fn SeedAuthor.execute(input: SeedAuthorInput) -> SeedAuthorOutput
+pub fn SeedAccount.execute(input: SeedAccountInput) -> SeedAccountOutput
     needs { UserDirectory, AccountRepository, PasswordHasher, blog_backend.shared.kernel.UnitOfWork }
     fails { AuthError }
 {
@@ -15,7 +15,7 @@ pub fn SeedAuthor.execute(input: SeedAuthorInput) -> SeedAuthorOutput
     }
     let .Some(account) = account else {
         // A bad password or a failing hasher shows before anything is stored.
-        store_author(known, input, PasswordHasher.hash(Password.of(input.password)?)?)?
+        store_account(known, input, PasswordHasher.hash(Password.of(input.password)?)?)?
         return .Added
     }
     // Once the account exists nothing needs the password, so it may be cleared from the settings.
@@ -26,7 +26,7 @@ pub fn SeedAuthor.execute(input: SeedAuthorInput) -> SeedAuthorOutput
 
 /// In one unit of work, or a failure between the two would leave the email taken by a user nobody can sign in as.
 /// Databases from before units of work can hold such a user, who then only needs the account.
-priv fn store_author(known: Option<AuthUser>, input: SeedAuthorInput, hash: PasswordHash)
+priv fn store_account(known: Option<AuthUser>, input: SeedAccountInput, hash: PasswordHash)
     needs { UserDirectory, AccountRepository, blog_backend.shared.kernel.UnitOfWork }
     fails { AuthError }
 {

@@ -1,6 +1,5 @@
 namespace blog_backend.auth
 
-/// `Auth.UseCases` stays out because it takes the cookie settings; `main.blood` provides it.
 pub bundle Auth.Live = {
-    UserDirectory.Users, AccountRepository.Sql, SessionRepository.Sql, blog_backend.shared.kernel.UnitOfWork.Sql, PasswordHasher.Argon2, TokenGenerator.Random
+    UserDirectory.Users, AccountRepository.Sql, SessionRepository.Sql, PasswordHasher.Argon2, TokenGenerator.Random
 }

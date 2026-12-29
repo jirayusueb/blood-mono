@@ -1,0 +1,25 @@
+namespace blog_backend.auth
+
+test "a wrong password and an unknown email fail alike" {
+    provide { std.sys.Clock.Test, std.sys.Random.Live, Auth.Fake } {
+        let _ = seed_ada("correct horse")?
+        assert (try sign_in("ada@example.com", "wrong horse")) is .Err(AuthError.InvalidCredentials)
+        assert (try sign_in("bob@example.com", "correct horse")) is .Err(AuthError.InvalidCredentials)
+        assert (try sign_in("ada@example.com", "short")) is .Err(AuthError.InvalidCredentials)
+    }
+}
+
+priv layer PasswordHasher.Down: PasswordHasher {
+    fn hash(_password: Password) -> PasswordHash fails { AuthError } { fail AuthError.Internal { detail: "hashed" } }
+    fn matches(_password: Password, _hash: PasswordHash) -> bool fails { AuthError } { false }
+}
+
+test "an unknown email costs a hash too, so timing doesn't tell it apart" {
+    provide {
+        std.sys.Clock.Test, std.sys.Random.Live, UserDirectory.Fake, AccountRepository.Fake,
+        SessionRepository.Fake, PasswordHasher.Down, TokenGenerator.Random
+    } {
+        // Only a hasher that was asked can fail.
+        assert (try sign_in("bob@example.com", "correct horse")) is .Err(AuthError.Internal { .. })
+    }
+}

@@ -1,6 +1,6 @@
 namespace blog_backend.auth
 
-pub struct ActiveSession { pub session: Session, pub user: AuthUser }
+priv struct ActiveSession { priv session: Session, priv user: AuthUser }
 
 /// `None` when the token is unknown or expired, or its user is gone. A session found dead is removed.
 priv fn find_active_session(token: SessionToken) -> Option<ActiveSession>
@@ -11,6 +11,6 @@ priv fn find_active_session(token: SessionToken) -> Option<ActiveSession>
     if session.is_active(std.sys.Clock.wall()) {
         if UserDirectory.find(session.user_id())? is .Some(user) { return .Some(ActiveSession { session, user }) }
     }
-    let _ = SessionRepository.remove(session.fingerprint())?
+    SessionRepository.remove(session.fingerprint())?
     .None
 }

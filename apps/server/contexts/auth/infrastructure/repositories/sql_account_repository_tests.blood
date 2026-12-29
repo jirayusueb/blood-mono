@@ -1,22 +1,36 @@
 namespace blog_backend.auth
 
+priv fn store(user_id: blog_backend.shared.kernel.UserId, hash: str)
+    needs { AccountRepository, blog_backend.shared.kernel.UnitOfWork }
+    fails { AuthError }
+{
+    blog_backend.shared.kernel.UnitOfWork.run({ work =>
+        AccountRepository.add(work, Account.create(user_id, PasswordHash.of(hash)))?
+    }) catch {
+        blog_backend.shared.kernel.UnitOfWorkError { detail } => fail .Internal { detail: detail.clone() },
+        _ => ?,
+    }
+}
+
 test "a password account is stored once and found by its user" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: auth_migrations()), AccountRepository.Sql, blog_backend.shared.kernel.UnitOfWork.Sql } {
+    provide {
+        std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: auth_migrations()), AccountRepository.Sql,
+        blog_backend.shared.kernel.UnitOfWork.Sql
+    } {
         let ada = blog_backend.shared.kernel.UserId.of(1)
-        let work = blog_backend.shared.kernel.UnitOfWork.begin()?
-        AccountRepository.add(work, Account.create(ada, PasswordHash.of("first")))?
-        blog_backend.shared.kernel.UnitOfWork.commit(work)?
+        store(ada, "first")?
         let .Some(found) = AccountRepository.find_password_account(ada)? else { assert false; return }
         assert found.user_id() == ada && found.password_hash().encoded() == "first"
         assert AccountRepository.find_password_account(blog_backend.shared.kernel.UserId.of(2))? is .None
-        let again = blog_backend.shared.kernel.UnitOfWork.begin()?
-        defer blog_backend.shared.kernel.UnitOfWork.rollback(again)
-        assert (try AccountRepository.add(again, Account.create(ada, PasswordHash.of("second")))) is .Err(AuthError.Internal { .. })
+        assert (try store(ada, "second")) is .Err(AuthError.Internal { .. })
     }
 }
 
 test "an account at another provider needs no hash and is not a password account" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: auth_migrations()), AccountRepository.Sql, blog_backend.shared.kernel.UnitOfWork.Sql } {
+    provide {
+        std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: auth_migrations()), AccountRepository.Sql,
+        blog_backend.shared.kernel.UnitOfWork.Sql
+    } {
         let _ = sql"INSERT INTO accounts (user_id, provider_id, account_id) VALUES (1, 'github', '99')".exec()?
         assert AccountRepository.find_password_account(blog_backend.shared.kernel.UserId.of(1))? is .None
         assert (try sql"INSERT INTO accounts (user_id, provider_id, account_id) VALUES (1, 'credential', '1')".exec()) is .Err(_)

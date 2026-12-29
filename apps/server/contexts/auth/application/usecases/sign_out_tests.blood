@@ -1,0 +1,15 @@
+namespace blog_backend.auth
+
+test "sign-out ends only that session" {
+    provide { std.sys.Clock.Test, std.sys.Random.Live, Auth.Fake } {
+        let first = signed_in_author()?
+        let second = sign_in("ada@example.com", "correct horse")?
+        assert first.token != second.token
+        let .Some(seen) = FindSignedInUser.execute(first.token)? else { assert false; return }
+        assert seen == first.user && seen.name == "Ada"
+        SignOut.execute(first.token)?
+        SignOut.execute(first.token)?
+        assert FindSignedInUser.execute(first.token)? is .None
+        assert FindSignedInUser.execute(second.token)? is .Some(_)
+    }
+}

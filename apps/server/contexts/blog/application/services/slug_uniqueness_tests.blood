@@ -15,18 +15,22 @@ priv layer PostRepository.TwoPosts: PostRepository {
             _ => .None,
         }
     }
-    fn find_published(tag: Option<Tag>, request: blog_backend.shared.kernel.PageRequest) -> blog_backend.shared.kernel.Page<Post> fails { BlogError } {
-        blog_backend.shared.kernel.Page { items: [], next: .None }
+    fn find_published(_tag: Option<Tag>, _request: PageRequest) -> Page<Post> fails { BlogError } {
+        Page { items: [], next: .None }
     }
-    fn find_by_author(author: blog_backend.shared.kernel.UserId, request: blog_backend.shared.kernel.PageRequest) -> blog_backend.shared.kernel.Page<Post> fails { BlogError } {
-        blog_backend.shared.kernel.Page { items: [], next: .None }
+    fn find_by_author(_author: blog_backend.shared.kernel.UserId, _request: PageRequest) -> Page<Post>
+        fails { BlogError }
+    {
+        Page { items: [], next: .None }
     }
     fn add(new: NewPost) -> Post fails { BlogError } { Post.create(9, new) }
-    fn replace(old: Post, new: Post) -> bool fails { BlogError } { true }
+    fn replace(_old: Post, _new: Post) -> bool fails { BlogError } { true }
 }
 
 priv fn rewrite(id: u64, slug: str) -> UpdatePostInput {
-    UpdatePostInput { id, author: writer(), title: "Title", slug: slug.clone(), content: "text", tags: [] }
+    UpdatePostInput {
+        id, author: writer(), title: "Title", slug: slug.clone(), content: "text", tags: [], edited_from: .None,
+    }
 }
 
 test "a slug is free unless another post holds it" {
@@ -40,7 +44,7 @@ test "a slug is free unless another post holds it" {
 }
 
 test "creating and updating a post both follow the slug rule" {
-    provide { std.sys.Clock.Live, PostRepository.TwoPosts } {
+    provide { std.sys.Clock.Test, PostRepository.TwoPosts } {
         let new = CreatePostInput { author: writer(), title: "Taken", slug: .None, content: "", tags: [] }
         assert (try CreatePost.execute(new)) is .Err(BlogError.SlugTaken)
         assert (try UpdatePost.execute(rewrite(8, "taken"))) is .Err(BlogError.SlugTaken)

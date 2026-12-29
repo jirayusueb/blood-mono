@@ -7,4 +7,6 @@ pub struct UpdatePostInput {
     pub slug: str,
     pub content: str,
     pub tags: Vec<str>,
+    /// When the version being edited was last edited. Without it, the newest one is replaced unseen.
+    pub edited_from: Option<std.time.Timestamp>,
 }

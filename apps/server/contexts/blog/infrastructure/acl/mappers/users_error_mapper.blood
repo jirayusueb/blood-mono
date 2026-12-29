@@ -1,0 +1,8 @@
+namespace blog_backend.blog
+
+pub fn BlogError.of_users(e: blog_backend.users.UserError) -> BlogError {
+    match e {
+        .Internal { detail } => BlogError.Internal { detail: "users: $detail" },
+        _ => BlogError.Internal { detail: "users: $e" },
+    }
+}

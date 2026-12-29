@@ -1,8 +1,5 @@
 namespace blog_backend.auth
 
-/// Every migration, oldest first. Never edit one that has shipped: append another. Versions are
-/// shared by every context, so take the next free number (see `bootstrap/database/migrations.blood`).
-///
 /// `accounts` holds one row per way a user signs in. Only `credential`, a password, has a hash.
 /// `user_id` has no foreign key: the users table belongs to another context.
 pub fn auth_migrations() -> Vec<sql.Migration> {

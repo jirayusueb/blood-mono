@@ -1,7 +1,6 @@
 namespace blog_backend.auth
 
 pub layer AccountRepository.Sql: AccountRepository needs { sql.Db } {
-
     fn add(work: blog_backend.shared.kernel.Work, account: Account) fails { AuthError } {
         let row = AccountRow.of(account)
         provide { sql.InTx(work.id()) } {

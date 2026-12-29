@@ -8,6 +8,5 @@ pub enum AuthError {
     BadEmail,
     BadName,
     EmailTaken,
-    BadCookieSettings { detail: str },
     Internal { detail: str },
 }

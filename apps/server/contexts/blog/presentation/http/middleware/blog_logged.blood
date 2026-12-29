@@ -3,7 +3,9 @@ namespace blog_backend.blog
 /// A failing port is ours to fix; the rest are the caller's mistakes.
 priv fn logged_answer(operation: str, e: BlogError) -> http.Answered needs { std.Log } {
     match e {
-        .Internal { detail } => std.Log.log(.Error, "blog", "operation failed", [.Str("operation", operation), .Str("cause", detail)]),
+        .Internal { detail } => std.Log.log(.Error, "blog", "operation failed", [
+            .Str("operation", operation), .Str("cause", detail),
+        ]),
         _ => {
             let reason = "$e"
             std.Log.log(.Debug, "blog", "refused", [.Str("operation", operation), .Str("reason", reason)])
@@ -25,13 +27,15 @@ pub layer Blog.Logged: Blog needs { Blog, std.Log } {
             e => fail logged_answer("search", e),
         }
     }
-    fn read(slug: str) -> PublishedPostResponse fails { BlogError, http.Answered } {
-        Blog.read(slug) catch {
+    fn get_published(slug: str) -> PublishedPostResponse fails { BlogError, http.Answered } {
+        Blog.get_published(slug) catch {
             http.Answered { answer } => fail http.Answered { answer },
-            e => fail logged_answer("read", e),
+            e => fail logged_answer("get_published", e),
         }
     }
-    fn list_own(cursor: Option<str>, cookie: Option<str>) -> http.With<OwnPostPageResponse> fails { BlogError, http.Answered } {
+    fn list_own(cursor: Option<str>, cookie: Option<str>) -> http.With<OwnPostPageResponse>
+        fails { BlogError, http.Answered }
+    {
         Blog.list_own(cursor, cookie) catch {
             http.Answered { answer } => fail http.Answered { answer },
             e => fail logged_answer("list_own", e),
@@ -49,7 +53,9 @@ pub layer Blog.Logged: Blog needs { Blog, std.Log } {
             e => fail logged_answer("create", e),
         }
     }
-    fn update(id: u64, cookie: Option<str>, request: UpdatePostRequest) -> OwnPostResponse fails { BlogError, http.Answered } {
+    fn update(id: u64, cookie: Option<str>, request: UpdatePostRequest) -> OwnPostResponse
+        fails { BlogError, http.Answered }
+    {
         Blog.update(id, cookie, request) catch {
             http.Answered { answer } => fail http.Answered { answer },
             e => fail logged_answer("update", e),

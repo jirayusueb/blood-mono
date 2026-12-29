@@ -1,14 +1,13 @@
 namespace blog_backend
 
 test "a 500 logs its cause, and nothing secret is ever logged" {
-    let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
+    let cookie = plain_cookie()?
     let lines = log.Ring.Buffer.new(100)
     defer lines.close()
     provide {
-        std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null,
-        sql.sqlite.MemoryWith(migrations: all_migrations()), log.Ring(lines), blog_backend.blog.Blog.Live, blog_backend.users.Users.Live, blog_backend.auth.Auth.Live,
-        blog_backend.auth.Auth.UseCases(move cookie), blog_backend.blog.Blog.Logged, blog_backend.auth.Auth.Logged,
-        Api.Mounts, Api.Http.App, RequestLog, http.Exchange.FromApp
+        std.sys.Clock.Test, std.sys.Random.Live, std.sys.Env.Test, std.Log.Null,
+        sql.sqlite.MemoryWith(migrations: all_migrations()), log.Ring(lines), Contexts.Live,
+        blog_backend.auth.Auth.UseCases(move cookie), Api.Live, http.Exchange.FromApp
     } {
         let server = http.TestServer.new()?
         seed("ada@example.com", "Ada")?

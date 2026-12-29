@@ -1,0 +1,64 @@
+namespace blog_backend.blog
+
+priv fn edit(post: Post, title: str, edited_from: Option<std.time.Timestamp>) -> UpdatePostInput {
+    UpdatePostInput {
+        id: post.id(), author: post.author(), title: title.clone(), slug: post.slug().value(), content: "text",
+        tags: [], edited_from,
+    }
+}
+
+test "an edit of an older version is refused, and the newer one stays" {
+    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
+        let draft = PostRepository.add(new_post(1, "one", [])?)?
+        let opened = draft.updated_at()
+        let newer = UpdatePost.execute(edit(draft, "Newer", .Some(opened)))?
+        assert (try UpdatePost.execute(edit(draft, "Older", .Some(opened)))) is .Err(BlogError.EditedElsewhere)
+        assert GetOwnPost.execute(OwnPostInput { id: draft.id(), author: draft.author() })?.title == "Newer"
+
+        std.sys.Clock.Test.advance(std.time.seconds(1))
+        assert UpdatePost.execute(edit(draft, "Newest", .Some(newer.updated_at)))?.title == "Newest"
+        assert UpdatePost.execute(edit(draft, "Unseen", .None))?.title == "Unseen"
+    }
+}
+
+test "publishing leaves the version that is being edited as it was" {
+    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
+        let draft = PostRepository.add(new_post(1, "one", [])?)?
+        let _ = PublishPost.execute(OwnPostInput { id: draft.id(), author: draft.author() })?
+        let saved = UpdatePost.execute(edit(draft, "New", .Some(draft.updated_at())))?
+        assert saved.title == "New" && saved.status == "published"
+    }
+}
+
+/// Another tab saves between the read and the write.
+priv layer PostRepository.SavedMeanwhile: PostRepository needs { PostRepository } {
+    fn find(id: u64) -> Option<Post> fails { BlogError } { PostRepository.find(id)? }
+    fn find_by_slug(slug: Slug) -> Option<Post> fails { BlogError } { PostRepository.find_by_slug(slug)? }
+    fn find_published(tag: Option<Tag>, request: PageRequest)
+        -> Page<Post> fails { BlogError }
+    {
+        PostRepository.find_published(tag, request)?
+    }
+    fn find_by_author(author: blog_backend.shared.kernel.UserId, request: PageRequest)
+        -> Page<Post> fails { BlogError }
+    {
+        PostRepository.find_by_author(author, request)?
+    }
+    fn add(new: NewPost) -> Post fails { BlogError } { PostRepository.add(new)? }
+    fn replace(old: Post, new: Post) -> bool fails { BlogError } {
+        let _ = PostRepository.replace(old, old.revise(Title.of("Newer")?, old.content(), old.tags(), at(5))?)?
+        PostRepository.replace(old, new)?
+    }
+}
+
+test "a version saved while this one was being saved is not written over" {
+    provide {
+        std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql,
+        PostRepository.SavedMeanwhile
+    } {
+        let draft = PostRepository.add(new_post(1, "one", [])?)?
+        let refused = try UpdatePost.execute(edit(draft, "Older", .Some(draft.updated_at())))
+        assert refused is .Err(BlogError.EditedElsewhere)
+        assert PostRepository.find(draft.id())? is .Some(kept) && kept.title() == Title.of("Newer")?
+    }
+}

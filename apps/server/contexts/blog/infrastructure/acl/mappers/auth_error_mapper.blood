@@ -1,0 +1,8 @@
+namespace blog_backend.blog
+
+pub fn BlogError.of_auth(e: blog_backend.auth.AuthError) -> BlogError {
+    match e {
+        .Internal { detail } => BlogError.Internal { detail: "auth: $detail" },
+        _ => BlogError.Internal { detail: "auth: $e" },
+    }
+}

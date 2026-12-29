@@ -1,15 +1,11 @@
 namespace blog_backend.blog
 
-/// For a query that finds one row at most.
-priv fn to_post(found: Vec<StoredPost>) -> Option<Post> fails { BlogError } {
-    let posts = to_posts(found)?
-    if posts.is_empty() { .None } else { .Some(posts[0].clone()) }
-}
-
-/// The column is unique, so a deleted post gives its slug up for one that no `Slug` can be.
-priv fn slug_column(post: Post) -> str {
-    let slug = post.slug().value()
-    if post.deleted_at() is .None { slug } else { "$slug~${post.id()}" }
+/// For a query that finds one post at most.
+priv fn find_one(query: sql.Query) -> Option<Post> needs { sql.Db } fails { BlogError } {
+    let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<StoredPost> {
+        with_tags(tx, tx.query_as<PostRow>(query)?)?
+    }) catch { e => fail BlogError.of_sql(e) }
+    if found.is_empty() { .None } else { .Some(found[0].to_post()?) }
 }
 
 /// Only a public post can be found.
@@ -28,25 +24,18 @@ priv fn index_for_search(tx: sql.Tx, post: Post) needs { sql.Db } fails { sql.Er
 }
 
 pub layer PostRepository.Sql: PostRepository needs { sql.Db } {
-
     fn find(id: u64) -> Option<Post> fails { BlogError } {
         let key = id.to_i64()
-        let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<StoredPost> {
-            with_tags(tx, tx.query_as<PostRow>(sql"SELECT * FROM posts WHERE id = $key AND deleted_at IS NULL")?)?
-        }) catch { e => fail BlogError.of_sql(e) }
-        to_post(found)?
+        find_one(sql"SELECT * FROM posts WHERE id = $key AND deleted_at IS NULL")?
     }
 
     fn find_by_slug(slug: Slug) -> Option<Post> fails { BlogError } {
         let wanted = slug.value()
-        let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<StoredPost> {
-            with_tags(tx, tx.query_as<PostRow>(sql"SELECT * FROM posts WHERE slug = $wanted AND deleted_at IS NULL")?)?
-        }) catch { e => fail BlogError.of_sql(e) }
-        to_post(found)?
+        find_one(sql"SELECT * FROM posts WHERE slug = $wanted AND deleted_at IS NULL")?
     }
 
-    fn find_published(tag: Option<Tag>, request: blog_backend.shared.kernel.PageRequest)
-        -> blog_backend.shared.kernel.Page<Post> fails { BlogError }
+    fn find_published(tag: Option<Tag>, request: PageRequest)
+        -> Page<Post> fails { BlogError }
     {
         let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<StoredPost> {
             let rows = match tag {
@@ -55,19 +44,19 @@ pub layer PostRepository.Sql: PostRepository needs { sql.Db } {
             }
             with_tags(tx, rows)?
         }) catch { e => fail BlogError.of_sql(e) }
-        blog_backend.shared.kernel.Page.of(to_posts(found)?, request, { post =>
-            blog_backend.shared.kernel.Cursor { sort_key: (post.published_at() ?? post.updated_at()).ns, id: post.id() }
+        Page.of(to_posts(found)?, request, { post =>
+            Cursor { sort_key: (post.public_since() ?? post.updated_at()).ns, id: post.id() }
         })
     }
 
-    fn find_by_author(author: blog_backend.shared.kernel.UserId, request: blog_backend.shared.kernel.PageRequest)
-        -> blog_backend.shared.kernel.Page<Post> fails { BlogError }
+    fn find_by_author(author: blog_backend.shared.kernel.UserId, request: PageRequest)
+        -> Page<Post> fails { BlogError }
     {
         let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<StoredPost> {
             with_tags(tx, author_rows(tx, author.value().to_i64(), request)?)?
         }) catch { e => fail BlogError.of_sql(e) }
-        blog_backend.shared.kernel.Page.of(to_posts(found)?, request, { post =>
-            blog_backend.shared.kernel.Cursor { sort_key: post.updated_at().ns, id: post.id() }
+        Page.of(to_posts(found)?, request, { post =>
+            Cursor { sort_key: post.updated_at().ns, id: post.id() }
         })
     }
 
@@ -77,7 +66,7 @@ pub layer PostRepository.Sql: PostRepository needs { sql.Db } {
                 INSERT INTO posts (author_id, title, slug, content, status, created_at, updated_at)
                 VALUES (
                     ${new.author.value().to_i64()}, ${new.title.value()}, ${new.slug.value()}, ${new.content.value()},
-                    'draft', ${new.created_at.ns}, ${new.created_at.ns}
+                    ${PostStatus.Draft.to_column()}, ${new.created_at.ns}, ${new.created_at.ns}
                 )
                 RETURNING id
                 """)?
@@ -85,7 +74,10 @@ pub layer PostRepository.Sql: PostRepository needs { sql.Db } {
                 let _ = tx.exec(sql"INSERT INTO post_tags (post_id, tag) VALUES ($id, $tag)")?
             }
             id
-        }) catch { e => fail BlogError.of_sql(e) }
+        }) catch {
+            sql.Error.UniqueViolation => fail .SlugTaken,
+            e => fail BlogError.of_sql(e),
+        }
         Post.create(id.to_u64(), new)
     }
 
@@ -93,24 +85,29 @@ pub layer PostRepository.Sql: PostRepository needs { sql.Db } {
         let id = old.id().to_i64()
         let published_at = new.published_at().map({ move at => at.ns })
         let deleted_at = new.deleted_at().map({ move at => at.ns })
-        let public_since: Option<i64> = if new.is_public() { published_at } else { .None }
+        let public_since = new.public_since().map({ move at => at.ns })
         sql.tx_write(|mut tx: sql.Tx| -> bool {
             let changed = tx.exec(sql"""
                 UPDATE posts
                 SET title = ${new.title().value()}, slug = ${slug_column(new)}, content = ${new.content().value()},
-                    status = ${new.status().to_column()}, published_at = $published_at, updated_at = ${new.updated_at().ns},
-                    deleted_at = $deleted_at
+                    status = ${new.status().to_column()}, published_at = $published_at,
+                    updated_at = ${new.updated_at().ns}, deleted_at = $deleted_at
                 WHERE id = $id AND status = ${old.status().to_column()} AND updated_at = ${old.updated_at().ns}
                     AND deleted_at IS NULL
                 """)?
             if changed > 0 {
                 let _ = tx.exec(sql"DELETE FROM post_tags WHERE post_id = $id")?
                 for tag in new.tags().values() {
-                    let _ = tx.exec(sql"INSERT INTO post_tags (post_id, tag, public_since) VALUES ($id, $tag, $public_since)")?
+                    let _ = tx.exec(sql"""
+                        INSERT INTO post_tags (post_id, tag, public_since) VALUES ($id, $tag, $public_since)
+                        """)?
                 }
                 index_for_search(tx, new)?
             }
             changed > 0
-        }) catch { e => fail BlogError.of_sql(e) }
+        }) catch {
+            sql.Error.UniqueViolation => fail .SlugTaken,
+            e => fail BlogError.of_sql(e),
+        }
     }
 }

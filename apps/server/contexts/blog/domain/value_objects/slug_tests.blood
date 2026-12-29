@@ -11,10 +11,10 @@ test "a slug keeps the words of any script" {
 }
 
 test "a long title gives a slug of its first words" {
-    assert Slug.from_title(Title.of("Hello, Big World!")?)?.value() == "hello-big-world"
-    assert Slug.from_title(Title.of("word ".repeat(25))?)?.value() == "${"word-".repeat(19)}word"
-    assert Slug.from_title(Title.of("${"x".repeat(60)} ${"y".repeat(60)}")?)?.value() == "x".repeat(60)
-    assert Slug.from_title(Title.of("${"x".repeat(100)} y")?)?.value() == "x".repeat(100)
-    assert Slug.from_title(Title.of("ก ${"ข".repeat(150)}")?)?.value() == "ก-${"ข".repeat(98)}"
-    assert (try Slug.from_title(Title.of("!?")?)) is .Err(BlogError.BadSlug)
+    assert Slug.of_title(Title.of("Hello, Big World!")?)?.value() == "hello-big-world"
+    assert Slug.of_title(Title.of("word ".repeat(25))?)?.value() == "${"word-".repeat(19)}word"
+    assert Slug.of_title(Title.of("${"x".repeat(60)} ${"y".repeat(60)}")?)?.value() == "x".repeat(60)
+    assert Slug.of_title(Title.of("${"x".repeat(100)} y")?)?.value() == "x".repeat(100)
+    assert Slug.of_title(Title.of("ก ${"ข".repeat(150)}")?)?.value() == "ก-${"ข".repeat(98)}"
+    assert (try Slug.of_title(Title.of("!?")?)) is .Err(BlogError.BadSlug)
 }

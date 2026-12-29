@@ -1,7 +1,6 @@
 namespace blog_backend.auth
 
 pub layer SessionRepository.Sql: SessionRepository needs { sql.Db } {
-
     fn add(session: Session) fails { AuthError } {
         let row = SessionRow.of(session)
         let _ = sql"""
@@ -23,16 +22,17 @@ pub layer SessionRepository.Sql: SessionRepository needs { sql.Db } {
 
     fn replace(session: Session) -> bool fails { AuthError } {
         let row = SessionRow.of(session)
-        let changed = sql"UPDATE sessions SET expires_at = ${row.expires_at} WHERE fingerprint = ${row.fingerprint}".exec() catch {
+        let changed = sql"""
+            UPDATE sessions SET expires_at = ${row.expires_at} WHERE fingerprint = ${row.fingerprint}
+            """.exec() catch {
             e => fail AuthError.of_sql(e),
         }
         changed > 0
     }
 
-    fn remove(fingerprint: str) -> bool fails { AuthError } {
-        let changed = sql"DELETE FROM sessions WHERE fingerprint = $fingerprint".exec() catch {
+    fn remove(fingerprint: str) fails { AuthError } {
+        let _ = sql"DELETE FROM sessions WHERE fingerprint = $fingerprint".exec() catch {
             e => fail AuthError.of_sql(e),
         }
-        changed > 0
     }
 }

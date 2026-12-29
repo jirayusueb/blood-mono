@@ -9,6 +9,6 @@ pub service SessionRepository {
     /// False when it is gone.
     fn replace(session: Session) -> bool fails { AuthError }
 
-    /// False when it is gone already.
-    fn remove(fingerprint: str) -> bool fails { AuthError }
+    /// Does nothing when it is gone already.
+    fn remove(fingerprint: str) fails { AuthError }
 }

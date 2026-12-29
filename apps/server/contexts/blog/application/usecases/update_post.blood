@@ -3,11 +3,17 @@ namespace blog_backend.blog
 @derive(Copy)
 pub struct UpdatePost {}
 
-pub fn UpdatePost.execute(input: UpdatePostInput) -> OwnPostOutput needs { PostRepository, std.sys.Clock } fails { BlogError } {
+pub fn UpdatePost.execute(input: UpdatePostInput) -> OwnPostOutput
+    needs { PostRepository, std.sys.Clock }
+    fails { BlogError }
+{
     let now = std.sys.Clock.wall()
     change_own_post(OwnPostInput { id: input.id, author: input.author }, { post =>
+        if input.edited_from is .Some(at) { post.ensure_last_edited(at)? }
         let readdressed = post.change_slug(Slug.of(input.slug)?, now)?
-        let revised = readdressed.revise(Title.of(input.title)?, Markdown.of(input.content)?, Tags.of(input.tags)?, now)?
+        let revised = readdressed.revise(
+            Title.of(input.title)?, Markdown.of(input.content)?, Tags.of(input.tags)?, now,
+        )?
         ensure_slug_free(revised.slug(), .Some(post.id()))?
         revised
     })?

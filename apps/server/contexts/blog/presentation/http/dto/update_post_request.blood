@@ -1,4 +1,12 @@
 namespace blog_backend.blog
 
+/// `updated_at` is that of the version being edited, as it was answered. With it, a newer version is not
+/// overwritten.
 @derive(std.Json)
-pub struct UpdatePostRequest { pub title: str, pub slug: str, pub content: str, pub tags: Vec<str> }
+pub struct UpdatePostRequest {
+    pub title: str,
+    pub slug: str,
+    pub content: str,
+    pub tags: Vec<str>,
+    pub updated_at: Option<str>,
+}

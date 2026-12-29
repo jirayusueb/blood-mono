@@ -1,6 +1,6 @@
-/// The database is the SQLite file at `BLOG_DB` (default `blog.db` in the working
-/// directory); `bootstrap/settings.blood` reads the other environment variables.
 namespace blog_backend
+
+priv const PORT: u16 = 8080
 
 pub fn main() -> u8 {
     provide { std.sys.Host, std.Log.Null } {
@@ -16,7 +16,7 @@ pub fn main() -> u8 {
     }
 }
 
-priv struct CantStart { cause: str }
+priv struct CantStart { priv cause: str }
 
 priv fn refuse_to_start(cause: str) -> u8 needs { std.sys.Stdio } {
     std.sys.Stdio.eprintln("can't start: $cause")
@@ -27,31 +27,23 @@ priv fn start()
     needs { std.sys.Host, std.Log }
     fails { BadSetting, CantStart, sql.Error }
 {
-    let path = std.sys.Env.var("BLOG_DB") ?? "blog.db"
-    let origins = web_origins()
+    let path = database_path()
     let cookie = session_cookie() catch {
         BadSetting { name, expected } => fail BadSetting { name, expected },
-        e => fail CantStart { cause: "session cookie: $e" },
+        blog_backend.auth.BadCookieSettings { detail } => fail CantStart { cause: "session cookie: $detail" },
     }
     let author = author()?
     provide { log.Stderr(log_config()?), sql.sqlite.Open(path, .{}) } {
         let applied = sql.migrate(all_migrations())?
-        provide {
-            blog_backend.blog.Blog.Live, blog_backend.users.Users.Live, blog_backend.auth.Auth.Live,
-            blog_backend.auth.Auth.UseCases(move cookie)
-        } {
+        provide { Contexts.Live, blog_backend.auth.Auth.UseCases(move cookie) } {
             make_author(author) catch { e => fail CantStart { cause: "author account: $e" } }
-            // Each layer wraps the ones before it, so a request passes them from the last to the first.
-            provide {
-                blog_backend.blog.Blog.Logged, blog_backend.auth.Auth.Logged, Api.Mounts, Api.Http.App,
-                ProblemAnswers, WebEdge(move origins), RequestLog
-            } {
-                std.Log.info("listening on http://localhost:8080", [
+            provide { Api.Live } {
+                std.Log.info("starting on http://localhost:$PORT", [
                     .Str("db", path),
                     .Uint("migrations_applied", applied),
                 ])
-                http.serve(8080) catch {
-                    std.sys.IoError { kind, .. } => fail CantStart { cause: "port 8080: $kind" },
+                http.serve(PORT) catch {
+                    std.sys.IoError { kind, .. } => fail CantStart { cause: "port $PORT: $kind" },
                     e => fail CantStart { cause: "$e" },
                 }
             }
@@ -59,15 +51,18 @@ priv fn start()
     }
 }
 
-priv fn make_author(author: Option<blog_backend.auth.SeedAuthorInput>)
-    needs { blog_backend.auth.UserDirectory, blog_backend.auth.AccountRepository, blog_backend.auth.PasswordHasher, blog_backend.shared.kernel.UnitOfWork, std.Log }
+priv fn make_author(author: Option<blog_backend.auth.SeedAccountInput>)
+    needs {
+        blog_backend.auth.UserDirectory, blog_backend.auth.AccountRepository, blog_backend.auth.PasswordHasher,
+        blog_backend.shared.kernel.UnitOfWork, std.Log
+    }
     fails { blog_backend.auth.AuthError }
 {
     let .Some(input) = author else {
         std.Log.warn("no AUTHOR_EMAIL, so no account is made", [])
         return
     }
-    match blog_backend.auth.SeedAuthor.execute(input)? {
+    match blog_backend.auth.SeedAccount.execute(input)? {
         .Added => std.Log.info("author account created", []),
         .Unchanged => {},
         .OtherPassword => std.Log.warn("AUTHOR_PASSWORD is ignored: the account keeps its password", []),

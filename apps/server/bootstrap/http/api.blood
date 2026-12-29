@@ -19,3 +19,10 @@ pub layer Api.Mounts: Api needs { blog_backend.blog.Blog, blog_backend.auth.Auth
         blog_backend.auth.Auth.Http.handle(mut r)
     }
 }
+
+/// Everything a request passes, from the last layer to the first. The tests provide this too, so that leaving a
+/// layer out breaks them.
+pub bundle Api.Live = {
+    blog_backend.blog.Blog.Logged, blog_backend.auth.Auth.Logged, Api.Mounts, Api.Http.App, ProblemAnswers, WebEdge,
+    RequestLog
+}

@@ -2,9 +2,11 @@ namespace blog_backend.auth
 
 pub fn AuthError.to_app_error(e: AuthError) -> blog_backend.shared.kernel.AppError {
     match e {
-        .InvalidCredentials => .Unauthorized { name: "invalid-credentials", message: "The email or the password is wrong." },
-        // Only the seed can fail with the first four, and it runs before there is anyone to answer.
-        .BadPassword | .BadEmail | .BadName | .EmailTaken | .BadCookieSettings { .. } => .Internal { detail: "$e" },
+        .InvalidCredentials => .Unauthorized {
+            name: "invalid-credentials", message: "The email or the password is wrong.",
+        },
+        // Only the seed can fail with these, and it runs before there is anyone to answer.
+        .BadPassword | .BadEmail | .BadName | .EmailTaken => .Internal { detail: "$e" },
         .Internal { detail } => .Internal { detail: detail.clone() },
     }
 }

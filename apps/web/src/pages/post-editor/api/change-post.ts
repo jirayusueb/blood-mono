@@ -38,6 +38,7 @@ const failed = (error: ApiError, { draft, saved = null, isNew = false }: Attempt
           ? 'No address could be made from this title. Type a short one here, in letters or digits.'
           : 'The address can’t be empty. Type a short one here, in letters or digits.',
       }),
+      'edited-elsewhere': 'Not saved, because this post has a newer version.',
       'empty-content': 'A public post needs some content. Write something first.',
     }),
   })
@@ -67,16 +68,18 @@ export class CreatePost extends Command.Service<CreatePost>()('post-editor/Creat
 
 /** Saves the post, then publishes it when asked to, so what goes public is what is on screen. */
 export class SavePost extends Command.Service<SavePost>()('post-editor/SavePost', {
-  args: { id: Schema.Number, draft: PostDraft, publish: Schema.Boolean },
+  args: { id: Schema.Number, draft: PostDraft, editedFrom: Schema.String, publish: Schema.Boolean },
   success: Message,
   invalidates: touched,
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const blog = yield* Blog
-      return ({ id, draft, publish }) =>
+      return ({ id, draft, editedFrom, publish }) =>
         Effect.gen(function* () {
-          const saved = yield* blog.update(id, draft).pipe(Effect.mapError((error) => failed(error, { draft })))
+          const saved = yield* blog
+            .update(id, draft, editedFrom)
+            .pipe(Effect.mapError((error) => failed(error, { draft })))
           if (!publish) return Message.ChangedPost({ post: saved, notice: 'Saved.' })
           const post = yield* blog.publish(id).pipe(Effect.mapError((error) => failed(error, { draft, saved })))
           return Message.ChangedPost({ post, notice: 'Published. Everyone can read it now.' })

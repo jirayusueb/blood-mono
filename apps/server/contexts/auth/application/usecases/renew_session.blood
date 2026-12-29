@@ -11,7 +11,8 @@ pub fn RenewSession.execute(token: str) -> Option<RenewedSessionOutput>
     let .Some(active) = find_active_session(session_token)? else { return .None }
     let now = std.sys.Clock.wall()
     if !active.session.is_due_for_renewal(now) {
-        return .Some(RenewedSessionOutput { signed_in: SignedInOutput.of(active.user, active.session, session_token), renewed: false })
+        let signed_in = SignedInOutput.of(active.user, active.session, session_token)
+        return .Some(RenewedSessionOutput { signed_in, renewed: false })
     }
     let session = active.session.renew(now)
     // Signed out meanwhile.

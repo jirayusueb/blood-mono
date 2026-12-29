@@ -34,9 +34,16 @@ pub fn Post.restore(id: u64, new: NewPost, status: PostStatus, updated_at: std.t
     }
 }
 
-pub fn Post.revise(p: Post, title: Title, content: Markdown, tags: Tags, now: std.time.Timestamp) -> Post fails { BlogError } {
+pub fn Post.revise(p: Post, title: Title, content: Markdown, tags: Tags, now: std.time.Timestamp) -> Post
+    fails { BlogError }
+{
     if p.is_public() && content.is_blank() { fail .EmptyContent }
     Post { title: title.clone(), content: content.clone(), tags: tags.clone(), updated_at: now, ..p.clone() }
+}
+
+/// Every edit moves `updated_at`, so it tells which version an author has in front of them.
+pub fn Post.ensure_last_edited(p: Post, at: std.time.Timestamp) fails { BlogError } {
+    if p.updated_at != at { fail .EditedElsewhere }
 }
 
 /// Once a post has been public its slug is fixed, or shared links would break.
@@ -91,6 +98,11 @@ pub fn Post.status(p: Post) -> PostStatus { p.status }
 pub fn Post.updated_at(p: Post) -> std.time.Timestamp { p.updated_at }
 
 pub fn Post.deleted_at(p: Post) -> Option<std.time.Timestamp> { p.deleted_at }
+
+/// `None` unless everyone can read it now.
+pub fn Post.public_since(p: Post) -> Option<std.time.Timestamp> {
+    if p.is_public() { p.published_at() } else { .None }
+}
 
 pub fn Post.published_at(p: Post) -> Option<std.time.Timestamp> {
     match p.status {

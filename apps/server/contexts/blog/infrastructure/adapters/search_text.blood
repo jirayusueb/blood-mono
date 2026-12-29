@@ -64,23 +64,25 @@ priv fn search_text(text: str) -> str {
 /// Every word must be there; a spaced one may be only the start of a longer one. A single letter is not:
 /// it starts so many words that FTS5 runs out of the memory it allows itself. Quotes keep FTS5 from
 /// reading what people type as its query language.
+/// A repeated word is asked for once, since each one costs a search of its own.
 priv fn match_expression(query: SearchQuery) -> str {
     let terms: Vec<str> = []
     for word in search_words(query.value()) {
-        if !starts_unspaced(word) {
-            let start = if letter_count(word) > 1 { "*" } else { "" }
-            terms.push("\"${word.replace("\"", " ")}\"${start}")
-            continue
-        }
-        let phrase = pairs(word)
-        if phrase.len() == 1 {
-            terms.push("\"${phrase[0]}\"*")
-        } else {
-            phrase.truncate(phrase.len() - 1)
-            terms.push("\"${std.text.join(phrase, " ")}\"")
-        }
+        let term = match_term(word)
+        if !terms.contains(term) { terms.push(term) }
     }
     std.text.join(terms, " ")
+}
+
+priv fn match_term(word: str) -> str {
+    if !starts_unspaced(word) {
+        let start = if letter_count(word) > 1 { "*" } else { "" }
+        return "\"${word.replace("\"", " ")}\"${start}"
+    }
+    let phrase = pairs(word)
+    if phrase.len() == 1 { return "\"${phrase[0]}\"*" }
+    phrase.truncate(phrase.len() - 1)
+    "\"${std.text.join(phrase, " ")}\""
 }
 
 priv fn letter_count(word: str) -> u64 {

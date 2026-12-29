@@ -3,6 +3,6 @@ namespace blog_backend.blog
 pub fn PostPageResponse.of(output: PostPageOutput) -> PostPageResponse {
     PostPageResponse {
         posts: [PostSummaryResponse.of(post) for post in output.posts],
-        next_cursor: blog_backend.shared.kernel.next_cursor_text(output.next),
+        next_cursor: next_cursor_text(output.next),
     }
 }

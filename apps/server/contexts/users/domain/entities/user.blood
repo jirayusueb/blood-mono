@@ -5,7 +5,7 @@ pub struct User { priv id: blog_backend.shared.kernel.UserId, priv email: Email,
 
 /// The store gives out the id, so a user exists only once it is stored.
 pub fn User.create(id: blog_backend.shared.kernel.UserId, email: Email, name: DisplayName) -> User {
-    User { id, email: email.clone(), name: name.clone() }
+    User.restore(id, email, name)
 }
 
 /// Only for repository adapters.

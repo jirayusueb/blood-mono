@@ -22,9 +22,11 @@ pub fn Tags.of(names: Vec<str>) -> Tags fails { BlogError } {
     let items: Vec<Tag> = []
     for name in names {
         let tag = Tag.of(name)?
-        if !items.contains(tag) { items.push(tag) }
+        if items.contains(tag) { continue }
+        // Here, not after the loop, or a request with thousands of tags would compare each with every other.
+        if items.len() == MAX_TAGS { fail .BadTags }
+        items.push(tag)
     }
-    if items.len() > MAX_TAGS { fail .BadTags }
     items.sort()
     Tags { items }
 }

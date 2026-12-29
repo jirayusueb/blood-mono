@@ -1,8 +1,14 @@
 namespace blog_backend.blog
 
-pub fn UpdatePostRequest.to_input(request: UpdatePostRequest, id: u64, author: blog_backend.shared.kernel.UserId) -> UpdatePostInput {
+pub fn UpdatePostRequest.to_input(request: UpdatePostRequest, id: u64, author: blog_backend.shared.kernel.UserId)
+    -> UpdatePostInput
+    fails { BlogError }
+{
+    let edited_from = request.updated_at.clone().map({ move text =>
+        std.time.parse_rfc3339(text) catch { _ => fail BlogError.BadVersion }
+    })
     UpdatePostInput {
         id, author, title: request.title.clone(), slug: request.slug.clone(),
-        content: request.content.clone(), tags: request.tags.clone(),
+        content: request.content.clone(), tags: request.tags.clone(), edited_from,
     }
 }

@@ -1,4 +1,4 @@
-namespace blog_backend.shared.kernel
+namespace blog_backend.blog
 
 /// Encoded so that clients hand it back as it came instead of building their own.
 pub fn Cursor.to_text(cursor: Cursor) -> str {
@@ -6,13 +6,8 @@ pub fn Cursor.to_text(cursor: Cursor) -> str {
     std.enc.base64_str(text, .UrlNoPad)
 }
 
-pub fn Cursor.of_text(text: str) -> Cursor fails { http.Answered } {
-    parse_cursor(text) catch {
-        _ => {
-            let bad = AppError.Validation { name: "bad-cursor", message: "This is not a cursor from an earlier page." }
-            fail http.Answered { answer: http.Response.problem(bad.to_problem()) }
-        },
-    }
+pub fn Cursor.of_text(text: str) -> Cursor fails { BlogError } {
+    parse_cursor(text) catch { _ => fail .BadCursor }
 }
 
 priv fn parse_cursor(text: str) -> Cursor fails { std.Malformed, std.Overflow, std.NotFound } {
@@ -25,7 +20,7 @@ priv fn parse_cursor(text: str) -> Cursor fails { std.Malformed, std.Overflow, s
 }
 
 /// What `?cursor=` holds, absent on the first page.
-pub fn cursor_from(query: Option<str>) -> Option<Cursor> fails { http.Answered } {
+pub fn cursor_from(query: Option<str>) -> Option<Cursor> fails { BlogError } {
     query.clone().map({ move text => Cursor.of_text(text)? })
 }
 

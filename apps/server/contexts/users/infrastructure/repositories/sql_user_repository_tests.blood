@@ -1,18 +1,25 @@
 namespace blog_backend.users
 
-test "a user is registered and found" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: user_migrations()), Users.Live } {
-        let ada = RegisterUser.execute(RegisterUserInput { email: "Ada@example.com", name: "Ada" })?
-        assert GetUser.execute(ada.id)? == ada
-        assert FindUserByEmail.execute("ADA@EXAMPLE.COM")? == .Some(ada.clone())
-        assert FindUserByEmail.execute("bob@example.com")? is .None
-        assert (try GetUser.execute(blog_backend.shared.kernel.UserId.of(ada.id.value() + 1))) is .Err(UserError.Missing(_))
+priv fn store(email: str) -> User
+    needs { UserRepository, blog_backend.shared.kernel.UnitOfWork }
+    fails { UserError }
+{
+    blog_backend.shared.kernel.UnitOfWork.run<User>({ work =>
+        UserRepository.add(work, Email.of(email)?, DisplayName.of("Ada")?)?
+    }) catch {
+        blog_backend.shared.kernel.UnitOfWorkError { detail } => fail .Internal { detail: detail.clone() },
+        _ => ?,
     }
 }
 
 test "an email belongs to one user, whatever its case" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: user_migrations()), Users.Live } {
-        let _ = RegisterUser.execute(RegisterUserInput { email: "ada@example.com", name: "Ada" })?
-        assert (try RegisterUser.execute(RegisterUserInput { email: "ADA@example.com", name: "Other" })) is .Err(UserError.EmailTaken)
+    provide {
+        std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: user_migrations()), UserRepository.Sql,
+        blog_backend.shared.kernel.UnitOfWork.Sql
+    } {
+        let ada = store("ada@example.com")?
+        assert UserRepository.find(ada.id())? == .Some(ada.clone())
+        assert UserRepository.find_by_email(ada.email())? == .Some(ada.clone())
+        assert (try store("ADA@example.com")) is .Err(UserError.EmailTaken)
     }
 }

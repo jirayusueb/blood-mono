@@ -5,7 +5,7 @@ pub fn AuthError.of_users(e: blog_backend.users.UserError) -> AuthError {
         .BadEmail => AuthError.BadEmail,
         .BadName => AuthError.BadName,
         .EmailTaken => AuthError.EmailTaken,
-        .Missing(id) => AuthError.Internal { detail: "users has no user ${id.value()}" },
+        .Missing { id } => AuthError.Internal { detail: "users has no user ${id.value()}" },
         .Internal { detail } => AuthError.Internal { detail: "users: $detail" },
     }
 }

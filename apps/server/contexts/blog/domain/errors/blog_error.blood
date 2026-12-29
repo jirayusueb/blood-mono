@@ -7,10 +7,14 @@ pub enum BlogError {
     BadTags,
     BadContent,
     BadSearch,
+    BadCursor,
+    BadVersion,
     EmptyContent,
     SlugTaken,
     /// The post has been public, so links to its slug may exist.
     SlugLocked,
+    /// The author was editing an older version, so saving would undo the newer one.
+    EditedElsewhere,
     NotPublished,
     NotDraft,
     SignedOut,

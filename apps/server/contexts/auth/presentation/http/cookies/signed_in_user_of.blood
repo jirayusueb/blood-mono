@@ -6,6 +6,6 @@ pub fn signed_in_user_of(cookie_header: Option<str>) -> Option<AuthUserOutput>
     fails { AuthError }
 {
     let .Some(header) = cookie_header else { return .None }
-    let .Some(token) = http.Cookie.get(header, "session_token") else { return .None }
+    let .Some(token) = http.Cookie.get(header, SESSION_COOKIE) else { return .None }
     FindSignedInUser.execute(token)?
 }

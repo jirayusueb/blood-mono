@@ -13,5 +13,6 @@ pub fn SessionRow.of(session: Session) -> SessionRow {
 }
 
 pub fn SessionRow.to_session(row: SessionRow) -> Session {
-    Session.restore(row.fingerprint, blog_backend.shared.kernel.UserId.of(row.user_id.to_u64()), std.time.Timestamp { ns: row.expires_at })
+    let user_id = blog_backend.shared.kernel.UserId.of(row.user_id.to_u64())
+    Session.restore(row.fingerprint, user_id, std.time.Timestamp { ns: row.expires_at })
 }

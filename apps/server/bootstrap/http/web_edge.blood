@@ -1,17 +1,19 @@
 namespace blog_backend
 
-/// The browser rules around the whole API. Only `web_origins` may read answers across origins,
+/// The browser rules around the whole API. Only the sites in `WEB_ORIGINS` may read answers across origins,
 /// with cookies (CORS), and only they may send a request that changes something. The second rule
 /// is the CSRF guard: a browser sends the session cookie along whichever site asked. Browsers
 /// always name the origin of such a request; clients that name none hold no ambient cookies.
-pub layer WebEdge(move web_origins: Vec<str>): http.App needs { http.App } {
+pub layer WebEdge: http.App needs { http.App, std.sys.Env } fails { BadSetting } {
+    let origins: Vec<str> = web_origins()?
+
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         http.App.routes(mut b)?
     }
 
     fn handle(mut req: http.Request) -> http.Response {
         let cors = http.CorsConfig {
-            allow_origins: web_origins.clone(),
+            allow_origins: origins.clone(),
             allow_methods: "GET, POST, PUT, DELETE",
             allow_headers: "Content-Type",
             allow_credentials: true,
@@ -20,7 +22,7 @@ pub layer WebEdge(move web_origins: Vec<str>): http.App needs { http.App } {
         if req.cors_preflight(cors) is .Some(preflight) { return preflight }
         let safe = req.method() is http.Method.Get || req.method() is http.Method.Head
         let known = match req.header("Origin") {
-            .Some(origin) => web_origins.contains(origin),
+            .Some(origin) => origins.contains(origin),
             .None => true,
         }
         if !safe && !known {

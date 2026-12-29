@@ -4,7 +4,7 @@ namespace blog_backend.auth
 pub struct Account { priv user_id: blog_backend.shared.kernel.UserId, priv password_hash: PasswordHash }
 
 pub fn Account.create(user_id: blog_backend.shared.kernel.UserId, hash: PasswordHash) -> Account {
-    Account { user_id, password_hash: PasswordHash.of(hash.encoded()) }
+    Account.restore(user_id, hash)
 }
 
 /// Only for repository adapters.

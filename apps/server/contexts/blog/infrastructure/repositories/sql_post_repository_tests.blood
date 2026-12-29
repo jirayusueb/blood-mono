@@ -1,7 +1,7 @@
 namespace blog_backend.blog
 
 test "posts round-trip with their tags and state" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
+    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
         let made = PostRepository.add(new_post(1, "one", ["b", "a"])?)?
         assert PostRepository.find(made.id())? == .Some(made.clone())
         let live = made.revise(made.title(), made.content(), Tags.of(["c"])?, at(2))?.publish(at(3))?
@@ -14,21 +14,21 @@ test "posts round-trip with their tags and state" {
 }
 
 test "a taken slug is refused and leaves nothing behind" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
+    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
         let _ = PostRepository.add(new_post(1, "same", ["a"])?)?
         assert (try PostRepository.add(new_post(2, "same", ["a"])?)) is .Err(BlogError.SlugTaken)
         let two = PostRepository.add(new_post(2, "two", [])?)?
         assert (try PostRepository.replace(two, two.change_slug(Slug.of("same")?, two.updated_at())?)) is .Err(BlogError.SlugTaken)
-        assert PostRepository.find_by_author(two.author(), blog_backend.shared.kernel.PageRequest.of(.None))?.items == [two]
+        assert PostRepository.find_by_author(two.author(), PageRequest.of(.None))?.items == [two]
     }
 }
 
-priv fn slugs(page: blog_backend.shared.kernel.Page<Post>) -> Vec<str> { [post.slug().value() for post in page.items] }
+priv fn slugs(page: Page<Post>) -> Vec<str> { [post.slug().value() for post in page.items] }
 
-priv fn two_after(after: Option<blog_backend.shared.kernel.Cursor>) -> blog_backend.shared.kernel.PageRequest { blog_backend.shared.kernel.PageRequest { after, size: 2 } }
+priv fn two_after(after: Option<Cursor>) -> PageRequest { PageRequest { after, size: 2 } }
 
 test "public posts come newest first, by tag, and page on past newer ones" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
+    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
         // Posts 2 and 3 went public at the same moment, so only their ids tell them apart.
         for n in 1..=4 {
             let post = PostRepository.add(new_post(1, "post ${n}", if n == 2 { ["even"] } else { ["odd"] })?)?
@@ -51,7 +51,7 @@ test "public posts come newest first, by tag, and page on past newer ones" {
 }
 
 test "an author's posts page through every state, last edited first" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
+    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
         for n in 1..=3 { let _ = PostRepository.add(new_post(1, "post ${n}", [])?)? }
         let _ = PostRepository.add(new_post(2, "of another", [])?)?
         let author = blog_backend.shared.kernel.UserId.of(1)
@@ -63,7 +63,7 @@ test "an author's posts page through every state, last edited first" {
 }
 
 test "posts of one moment page without a gap or a repeat, and leave their tag when archived" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
+    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
         let same = at(7)
         for n in 1..=5 {
             let post = PostRepository.add(new_post(1, "post ${n}", ["x"])?)?
@@ -71,7 +71,7 @@ test "posts of one moment page without a gap or a repeat, and leave their tag wh
         }
         for tag in [Option<Tag>.None, Option<Tag>.Some(Tag.of("x")?)] {
             let seen: Vec<str> = []
-            let after: Option<blog_backend.shared.kernel.Cursor> = .None
+            let after: Option<Cursor> = .None
             for _ in 1..=3 {
                 let page = PostRepository.find_published(tag, two_after(after))?
                 for slug in slugs(page) { seen.push(slug.clone()) }
@@ -86,7 +86,7 @@ test "posts of one moment page without a gap or a repeat, and leave their tag wh
 }
 
 test "a post that changed since it was read is neither overwritten nor deleted" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
+    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
         let draft = PostRepository.add(new_post(1, "one", ["a"])?)?
         let live = draft.publish(at(3))?
         assert PostRepository.replace(draft, live)?
@@ -98,7 +98,7 @@ test "a post that changed since it was read is neither overwritten nor deleted" 
 }
 
 test "a draft edited since it was read is not overwritten" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
+    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
         let draft = PostRepository.add(new_post(1, "one", ["a"])?)?
         let edited = draft.revise(draft.title(), Markdown.of("newer")?, draft.tags(), at(2))?
         assert PostRepository.replace(draft, edited)?
@@ -108,8 +108,8 @@ test "a draft edited since it was read is not overwritten" {
 }
 
 test "a deleted draft stays in the store, unseen, and frees its slug" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
-        let all = blog_backend.shared.kernel.PageRequest.of(.None)
+    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
+        let all = PageRequest.of(.None)
         // The second time round the slug was already given up once.
         for n in 1..=2 {
             let draft = PostRepository.add(new_post(1, "one", ["a"])?)?

@@ -7,7 +7,8 @@ The blog's HTTP API, in Blood with SQLite. Commands and permissions are in the r
 - Run `blood` from the repository root, one command at a time.
 - `blood guide list` shows the built-in documentation: syntax, traps, and the standard library's signatures. Trust it
   over memory; the language is young.
-- What a package may access is granted in the workspace file at the root, not in the package.
+- What a direct dependency may access is granted by its `caps` in the package file; what that one's own dependencies
+  may access, in the workspace file at the root.
 
 ## Structure
 
@@ -21,8 +22,9 @@ inward:
   contexts. The only place with queries.
 - `presentation/`: routes, and turning errors into answers.
 
-`shared/kernel/` holds the few things that mean the same everywhere, in the same layers. Keep it tiny. `bootstrap/`
-holds what belongs to the program as a whole.
+`shared/kernel/` holds the few things that mean the same everywhere, in the same layers. Keep it tiny: no
+entities, nothing only one context uses, and no port but the unit of work, which can span contexts. `bootstrap/` holds
+what belongs to the program as a whole.
 
 ## Design rules
 
@@ -32,17 +34,18 @@ holds what belongs to the program as a whole.
   its mappers call `restore`.
 - A rule that one entity can decide is a method on it. One that must ask a port, such as whether a name is free, is in
   the application's `services/`.
-- Entities never leave the application layer: use cases take an Input and return an Output, and routes speak Request
-  and Response. DTOs and mappers have their own folders, one to a file.
-- A context never uses another's code. It declares a port in its own terms, and an adapter in `acl/` translates.
-- Writes that must all happen or none go in one `UnitOfWork.run` from the shared kernel, once the slow parts are done,
-  with its work passed to each write.
+- Entities never leave the application layer: use cases return an Output, and take an Input as soon as they need more
+  than one value. Routes speak Request and Response. DTOs and mappers have their own folders, one to a file.
+- A context never uses another's code. It declares a port in its own terms, and an adapter in `acl/` translates, errors
+  included, without touching the other's entities or infrastructure.
+- Writes to several repositories that must all happen or none go in one `UnitOfWork.run` from the shared kernel, once
+  the slow parts are done, with its work passed to each write.
 - Deleting a post is an entity's method that marks it, never a `DELETE`. Every new query on posts leaves deleted ones
   out, and what was unique about one is free again.
-- Each context has its own errors, and turns them into the shared kernel's `AppError` in `application/mappers/`. Only
-  the kernel says which kind gets which HTTP status.
+- Each context has its own errors; one with routes turns them into the shared kernel's `AppError` in
+  `application/mappers/`. Only the kernel says which kind gets which HTTP status.
 - Raise errors with `fails` and pass them on with `?`. In a `catch`, name the failure you expect and pass on the
-  rest; never swallow it. Undo a half-done step with `errdefer`. Convert foreign errors at the edge.
+  rest; never swallow it. Convert foreign errors at the edge.
 - Saving says which version was read, and is refused when the stored one is newer: apply the change to that one again.
 - A repository adds, finds and replaces, and removes only what need not be kept, such as a session. An
   entity's method is named after what happens to it.
@@ -52,7 +55,8 @@ holds what belongs to the program as a whole.
 - Paths start with `/v1`, and new routes and fields stay there. A change that breaks clients gets a `/v2` beside it,
   over the same use cases.
 - A path belongs to the context that owns the data.
-- Every error answer is RFC 9457 `application/problem+json` with a name of its own. A 500 says nothing more.
+- Every error answer is RFC 9457 `application/problem+json` with a name of its own. A 500 says nothing more. Only
+  what the `http` package refuses before the API sees it, such as a body too large, is plain text and not logged.
 - Page every list that can grow, by cursor, never by offset.
 - Someone else's draft answers 404, as a missing one does.
 
@@ -64,7 +68,7 @@ holds what belongs to the program as a whole.
   queries through the API on a large scratch database.
 - Known traps: ordering by the primary key uses no index, and joins and `IN` lists scan whole tables, so one read
   per row is faster.
-- Full-text search has no trigrams, ranking or `OR`, and Thai has no spaces between words. The search index is cut to
+- Full-text search has no trigrams and no `OR`, and Thai has no spaces between words. The search index is cut to
   suit both. A post is indexed when it is saved, so a change to how text is cut must come with a step that indexes
   the old posts again.
 
@@ -76,10 +80,11 @@ holds what belongs to the program as a whole.
 - Every wrong sign-in fails the same way and takes as long, so nothing tells which emails exist.
 - The Markdown renderer is what keeps scripts out of readers' browsers: never let raw HTML through.
 - Never log an email, a password, a token, a query string or a body. Logging is a layer around the routes; a
-  use case logs only a failed clean-up, which no answer can tell.
+  use case logs nothing.
 
 ## Tests
 
-- A test sits beside the file it tests and is named after it. Only tests of the whole API go in `tests/`.
+- A test sits beside the file it tests and is named after it; fake ports that several share sit with the
+  ports. Only tests of the whole API go in `tests/`.
 - Use the in-memory database, the test clock and fake ports, never the real file or time.
 - A new rule, error or route comes with its test.

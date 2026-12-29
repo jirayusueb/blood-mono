@@ -1,0 +1,11 @@
+namespace blog_backend.auth
+
+test "a session whose user is gone is over, and removed" {
+    provide { std.sys.Clock.Test, std.sys.Random.Live, Auth.Fake } {
+        let token = SessionToken.of("t")
+        let nobody = blog_backend.shared.kernel.UserId.of(99)
+        SessionRepository.add(Session.create(token, nobody, std.sys.Clock.wall()))?
+        assert find_active_session(token)? is .None
+        assert SessionRepository.find(token.fingerprint())? is .None
+    }
+}

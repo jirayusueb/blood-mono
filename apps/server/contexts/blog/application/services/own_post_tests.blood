@@ -1,7 +1,7 @@
 namespace blog_backend.blog
 
 test "a change made meanwhile is built on, not undone" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
+    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
         let draft = PostRepository.add(new_post(1, "one", [])?)?
         let input = OwnPostInput { id: draft.id(), author: draft.author() }
         let saved = change_own_post(input, { post =>
@@ -14,7 +14,7 @@ test "a change made meanwhile is built on, not undone" {
 }
 
 test "a rule is checked against the post as it is now" {
-    provide { std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
+    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
         let draft = PostRepository.add(new_post(1, "one", [])?)?
         let input = OwnPostInput { id: draft.id(), author: draft.author() }
         let refused = try change_own_post(input, { post =>

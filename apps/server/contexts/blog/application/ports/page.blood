@@ -1,6 +1,6 @@
-namespace blog_backend.shared.kernel
+namespace blog_backend.blog
 
-pub const PAGE_SIZE: u64 = 20
+priv const PAGE_SIZE: u64 = 20
 
 /// The last row of a page, by what a list is sorted on: a number, such as a time in nanoseconds or a
 /// search score, then the id for rows that share one.

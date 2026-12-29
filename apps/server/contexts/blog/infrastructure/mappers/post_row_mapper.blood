@@ -58,3 +58,9 @@ pub fn PostStatus.to_column(status: PostStatus) -> str {
         .Archived { .. } => "archived",
     }
 }
+
+/// The column is unique, so a deleted post gives its slug up for one that no `Slug` can be.
+priv fn slug_column(post: Post) -> str {
+    let slug = post.slug().value()
+    if post.deleted_at() is .None { slug } else { "$slug~${post.id()}" }
+}

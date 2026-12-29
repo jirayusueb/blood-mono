@@ -1,0 +1,24 @@
+namespace blog_backend.users
+
+priv fn register(email: str) -> UserOutput
+    needs { UserRepository, blog_backend.shared.kernel.UnitOfWork }
+    fails { UserError, blog_backend.shared.kernel.UnitOfWorkError }
+{
+    blog_backend.shared.kernel.UnitOfWork.run<UserOutput>({ work =>
+        RegisterUser.execute(work, RegisterUserInput { email: email.clone(), name: "Ada" })?
+    })?
+}
+
+test "a user is registered and found" {
+    provide {
+        std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: user_migrations()), Users.Live,
+        blog_backend.shared.kernel.UnitOfWork.Sql
+    } {
+        let ada = register("Ada@example.com")?
+        assert GetUser.execute(ada.id)? == ada
+        assert FindUserByEmail.execute("ADA@EXAMPLE.COM")? == .Some(ada.clone())
+        assert FindUserByEmail.execute("bob@example.com")? is .None
+        let nobody = blog_backend.shared.kernel.UserId.of(ada.id.value() + 1)
+        assert (try GetUser.execute(nobody)) is .Err(UserError.Missing { .. })
+    }
+}

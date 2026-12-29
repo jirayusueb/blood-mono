@@ -1,13 +1,10 @@
 namespace blog_backend.auth
 
-pub layer UserDirectory.Users: UserDirectory needs { blog_backend.users.UserRepository, sql.Db } {
-
+pub layer UserDirectory.Users: UserDirectory needs { blog_backend.users.UserRepository } {
     fn register(work: blog_backend.shared.kernel.Work, email: str, name: str) -> AuthUser fails { AuthError } {
         let input = blog_backend.users.RegisterUserInput { email: email.clone(), name: name.clone() }
-        provide { sql.InTx(work.id()), blog_backend.users.Users.Live } {
-            let user = blog_backend.users.RegisterUser.execute(input) catch { e => fail AuthError.of_users(e) }
-            AuthUser.of_user(user)
-        }
+        let user = blog_backend.users.RegisterUser.execute(work, input) catch { e => fail AuthError.of_users(e) }
+        AuthUser.of(user)
     }
 
     fn find_by_email(email: str) -> Option<AuthUser> fails { AuthError } {
@@ -15,15 +12,14 @@ pub layer UserDirectory.Users: UserDirectory needs { blog_backend.users.UserRepo
             blog_backend.users.UserError.BadEmail => return .None,
             e => fail AuthError.of_users(e),
         }
-        found.map({ move user => AuthUser.of_user(user) })
+        found.map({ move user => AuthUser.of(user) })
     }
 
     fn find(id: blog_backend.shared.kernel.UserId) -> Option<AuthUser> fails { AuthError } {
         let user = blog_backend.users.GetUser.execute(id) catch {
-            blog_backend.users.UserError.Missing(_) => return .None,
+            blog_backend.users.UserError.Missing { .. } => return .None,
             e => fail AuthError.of_users(e),
         }
-        .Some(AuthUser.of_user(user))
+        .Some(AuthUser.of(user))
     }
-
 }

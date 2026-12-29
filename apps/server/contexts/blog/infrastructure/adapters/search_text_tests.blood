@@ -1,0 +1,6 @@
+namespace blog_backend.blog
+
+test "a repeated word is searched for once" {
+    assert match_expression(SearchQuery.of("co co CO")?) == "\"co\"*"
+    assert match_expression(SearchQuery.of("co tea co")?) == "\"co\"* \"tea\"*"
+}

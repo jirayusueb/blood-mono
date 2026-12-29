@@ -8,6 +8,6 @@ pub fn ListPublishedPosts.execute(input: ListPublishedPostsInput) -> PostPageOut
     fails { BlogError }
 {
     let tag = input.tag.clone().map({ move name => Tag.of(name)? })
-    let page = PostRepository.find_published(tag, blog_backend.shared.kernel.PageRequest.of(input.after))?
+    let page = PostRepository.find_published(tag, PageRequest.of(input.after))?
     PostPageOutput { posts: [summarize(post)? for post in page.items], next: page.next }
 }

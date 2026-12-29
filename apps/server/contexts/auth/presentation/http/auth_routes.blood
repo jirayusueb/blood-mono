@@ -17,20 +17,27 @@ pub service Auth {
     fn get_session(cookie_token: Option<str>) -> http.With<Option<SignedInResponse>> fails { AuthError, http.Answered }
 }
 
+/// Says who is signed in, so no cache on the way may keep it.
+priv fn unstored<T>(move body: T) -> http.With<T> { http.With.ok(body).with_header("Cache-Control", "no-store") }
+
+priv fn with_cookie<T>(move answer: http.With<T>, older: Option<str>, line: str) -> http.With<T> {
+    let out = answer
+    if older is .Some(cleared) { out = out.with_added_header("Set-Cookie", cleared) }
+    out.with_added_header("Set-Cookie", line)
+}
+
 pub layer Auth.UseCases(move session_cookie: SessionCookie): Auth
     needs { UserDirectory, AccountRepository, SessionRepository, PasswordHasher, TokenGenerator, std.sys.Clock }
 {
     fn sign_in(request: SignInRequest) -> http.With<SignedInResponse> fails { AuthError } {
-        let output = blog_backend.auth.SignIn.execute(request.to_input())?
+        let output = SignIn.execute(request.to_input())?
         let set_cookie = session_cookie.issue(output.token)?
-        http.With.ok(SignedInResponse.of(output))
-            .with_header("Set-Cookie", set_cookie)
-            .with_header("Cache-Control", "no-store")
+        with_cookie(unstored(SignedInResponse.of(output)), session_cookie.clear_older()?, set_cookie)
     }
 
     fn sign_out(cookie_token: Option<str>) -> http.With<()> fails { AuthError } {
-        if cookie_token is .Some(token) { blog_backend.auth.SignOut.execute(token)? }
-        http.With.new(204, ()).with_header("Set-Cookie", session_cookie.clear()?)
+        if cookie_token is .Some(token) { SignOut.execute(token)? }
+        with_cookie(http.With.new(204, ()), session_cookie.clear_older()?, session_cookie.clear()?)
     }
 
     fn get_session(cookie_token: Option<str>) -> http.With<Option<SignedInResponse>> fails { AuthError } {
@@ -38,11 +45,8 @@ pub layer Auth.UseCases(move session_cookie: SessionCookie): Auth
             .Some(token) => RenewSession.execute(token)?,
             .None => .None,
         }
-        let .Some(output) = found else {
-            return http.With.ok(Option<SignedInResponse>.None).with_header("Cache-Control", "no-store")
-        }
-        let answer = http.With.ok(Option<SignedInResponse>.Some(SignedInResponse.of(output.signed_in)))
-            .with_header("Cache-Control", "no-store")
+        let .Some(output) = found else { return unstored(Option<SignedInResponse>.None) }
+        let answer = unstored(Option<SignedInResponse>.Some(SignedInResponse.of(output.signed_in)))
         if output.renewed {
             return answer.with_header("Set-Cookie", session_cookie.issue(output.signed_in.token)?)
         }

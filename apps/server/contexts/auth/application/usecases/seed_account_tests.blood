@@ -1,0 +1,29 @@
+namespace blog_backend.auth
+
+test "the author is seeded once, and keeps the first password" {
+    provide { std.sys.Clock.Test, std.sys.Random.Live, Auth.Fake } {
+        assert seed_ada("correct horse")? is .Added
+        assert seed_ada("another horse")? is .OtherPassword
+        assert (try sign_in("ada@example.com", "another horse")) is .Err(AuthError.InvalidCredentials)
+        assert (try SeedAccount.execute(SeedAccountInput { email: "bob@example.com", name: "Bob", password: "short" })) is .Err(AuthError.BadPassword)
+    }
+}
+
+test "a seeded author needs no password in the settings, and a bad one there stops nothing" {
+    provide { std.sys.Clock.Test, std.sys.Random.Live, Auth.Fake } {
+        assert (try seed_ada("")) is .Err(AuthError.BadPassword)
+        assert UserDirectory.find_by_email("ada@example.com")? is .None
+        let _ = signed_in_author()?
+        assert seed_ada("")? is .Unchanged
+        assert seed_ada("short")? is .OtherPassword
+    }
+}
+
+test "a user without an account gets one from the next seed" {
+    provide { std.sys.Clock.Test, std.sys.Random.Live, Auth.Fake } {
+        let _ = UserDirectory.register(blog_backend.shared.kernel.Work.of(1), "ada@example.com", "Ada")?
+        assert seed_ada("correct horse")? is .Added
+        assert (try sign_in("ada@example.com", "correct horse")) is .Ok(_)
+        assert seed_ada("correct horse")? is .Unchanged
+    }
+}

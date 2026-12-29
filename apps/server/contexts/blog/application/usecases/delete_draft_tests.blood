@@ -4,13 +4,13 @@ namespace blog_backend.blog
 priv layer PostRepository.PublishedMeanwhile: PostRepository needs { PostRepository } {
     fn find(id: u64) -> Option<Post> fails { BlogError } { PostRepository.find(id)? }
     fn find_by_slug(slug: Slug) -> Option<Post> fails { BlogError } { PostRepository.find_by_slug(slug)? }
-    fn find_published(tag: Option<Tag>, request: blog_backend.shared.kernel.PageRequest)
-        -> blog_backend.shared.kernel.Page<Post> fails { BlogError }
+    fn find_published(tag: Option<Tag>, request: PageRequest)
+        -> Page<Post> fails { BlogError }
     {
         PostRepository.find_published(tag, request)?
     }
-    fn find_by_author(author: blog_backend.shared.kernel.UserId, request: blog_backend.shared.kernel.PageRequest)
-        -> blog_backend.shared.kernel.Page<Post> fails { BlogError }
+    fn find_by_author(author: blog_backend.shared.kernel.UserId, request: PageRequest)
+        -> Page<Post> fails { BlogError }
     {
         PostRepository.find_by_author(author, request)?
     }
@@ -23,7 +23,7 @@ priv layer PostRepository.PublishedMeanwhile: PostRepository needs { PostReposit
 
 test "a draft published while it is being deleted stays, and the author is told why" {
     provide {
-        std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql,
+        std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql,
         PostRepository.PublishedMeanwhile
     } {
         let draft = PostRepository.add(new_post(1, "one", [])?)?

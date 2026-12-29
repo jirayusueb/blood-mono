@@ -14,7 +14,7 @@ pub fn Slug.of(s: str) -> Slug fails { BlogError } {
 
 /// Titles may be longer than slugs, so a long one gives only its first words. Thai has few spaces to end at,
 /// so the cut may fall inside a word when the last space is too far back.
-pub fn Slug.from_title(title: Title) -> Slug fails { BlogError } {
+pub fn Slug.of_title(title: Title) -> Slug fails { BlogError } {
     let cut: str = ""
     let whole_words: str = ""
     let count: u64 = 0

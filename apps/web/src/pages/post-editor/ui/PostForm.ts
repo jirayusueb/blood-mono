@@ -40,7 +40,7 @@ const addressHint = (post: OwnPost | null) => {
 }
 
 const CHANGED_ELSEWHERE =
-  'This post was changed somewhere else since you opened it. Saving now replaces that version with yours.'
+  'This post was changed somewhere else since you opened it, and yours isn’t saved. Saving now replaces that version.'
 
 /** Asks before what was typed is lost. */
 export const PostForm = Html.component({
@@ -78,14 +78,16 @@ export const PostForm = Html.component({
         const draft = draftOf($.model)
         const { post } = $.model
         return $.evolve(working).run(
-          post === null ? CreatePost.make({ draft }) : SavePost.make({ id: post.id, draft, publish: false }),
+          post === null ? CreatePost.make({ draft }) : SavePost.make({ id: post.id, draft, editedFrom: post.updated_at, publish: false }),
         )
       },
       ClickedPublish: ($) => {
         const { post } = $.model
         return post === null || $.model.isBusy || $.model.isSettling
           ? $.model
-          : $.evolve(working).run(SavePost.make({ id: post.id, draft: draftOf($.model), publish: true }))
+          : $.evolve(working).run(
+              SavePost.make({ id: post.id, draft: draftOf($.model), editedFrom: post.updated_at, publish: true }),
+            )
       },
       ClickedArchive: ($) => {
         const { post } = $.model
@@ -126,21 +128,28 @@ export const PostForm = Html.component({
         if (model.post !== null && Date.parse(post.updated_at) < Date.parse(model.post.updated_at)) return model
         const stored = fieldsOf(post)
         if (model.isBusy || !isUnsaved(stored, model.saved)) return $.evolve({ post })
-        return isUnsaved(model, model.saved)
+        return isUnsaved(model, model.saved) && isUnsaved(model, stored)
           ? $.evolve({ post, saved: stored, error: CHANGED_ELSEWHERE, fieldAtFault: null })
           : $.set({
               ...model,
               ...stored,
               post,
               saved: stored,
+              error: null,
+              fieldAtFault: null,
               notice: 'This post was changed somewhere else. This is its newest version.',
             })
       },
       // Archiving saves nothing, so what was typed stays.
       ArchivedPost: ($, { post }) =>
-        $.evolve({ post, isBusy: false, isSettling: true, notice: 'Archived. Only you can see it now.' }).run(
-          Settle.make(),
-        ),
+        $.evolve({
+          post,
+          isBusy: false,
+          isSettling: true,
+          notice: 'Archived. Only you can see it now.',
+          // The next save goes by this version, which may hold writing from elsewhere.
+          error: isUnsaved(fieldsOf(post), $.model.saved) ? CHANGED_ELSEWHERE : null,
+        }).run(Settle.make()),
       // With nothing left unsaved, leaving asks no question.
       DeletedPost: ($) => $.evolve({ saved: typedIn($.model) }).run(Navigation.MyPosts.replace().pipe(Command.asNoop)),
       TriedToLeave: ($, { attempt }) => $.evolve({ leaving: attempt }),
@@ -229,7 +238,8 @@ export const PostForm = Html.component({
           FormActions(h, model).key('actions'),
           // Below the buttons, so they stay put when a message shows.
           model.error !== null &&
-            h.div.key('error').id(h.id('error')).onMount(BringIntoView()).children(ErrorAlert(h, model.error)),
+            // A new message is a new element, so it is brought into view and read out too.
+            h.div.key(model.error).id(h.id('error')).onMount(BringIntoView()).children(ErrorAlert(h, model.error)),
           h.p
             .key('notice')
             .attr('role', 'status')

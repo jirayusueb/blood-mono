@@ -1,6 +1,6 @@
 namespace blog_backend.auth
 
-pub const PASSWORD_PROVIDER: str = "credential"
+priv const PASSWORD_PROVIDER: str = "credential"
 
 /// `account_id` is the user's id at the provider; for a password the provider is this app, so it
 /// repeats `user_id`.
@@ -17,6 +17,7 @@ pub fn AccountRow.of(account: Account) -> AccountRow {
 }
 
 pub fn AccountRow.to_account(row: AccountRow) -> Account fails { AuthError } {
-    let encoded = row.password_hash.clone() ?? fail .Internal { detail: "the password account of user ${row.user_id} has no hash" }
+    let encoded = row.password_hash.clone()
+        ?? fail .Internal { detail: "the password account of user ${row.user_id} has no hash" }
     Account.restore(blog_backend.shared.kernel.UserId.of(row.user_id.to_u64()), PasswordHash.of(encoded))
 }

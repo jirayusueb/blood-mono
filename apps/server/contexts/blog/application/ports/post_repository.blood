@@ -7,12 +7,12 @@ pub service PostRepository {
     fn find_by_slug(slug: Slug) -> Option<Post> fails { BlogError }
 
     /// Newest first.
-    fn find_published(tag: Option<Tag>, request: blog_backend.shared.kernel.PageRequest)
-        -> blog_backend.shared.kernel.Page<Post> fails { BlogError }
+    fn find_published(tag: Option<Tag>, request: PageRequest)
+        -> Page<Post> fails { BlogError }
 
     /// Last edited first.
-    fn find_by_author(author: blog_backend.shared.kernel.UserId, request: blog_backend.shared.kernel.PageRequest)
-        -> blog_backend.shared.kernel.Page<Post> fails { BlogError }
+    fn find_by_author(author: blog_backend.shared.kernel.UserId, request: PageRequest)
+        -> Page<Post> fails { BlogError }
 
     /// Fails `SlugTaken`: `ensure_slug_free` states the rule, and the store upholds it when two posts ask
     /// for a slug at once.

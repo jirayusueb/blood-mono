@@ -3,6 +3,9 @@ namespace blog_backend.users
 @derive(Copy)
 pub struct RegisterUser {}
 
-pub fn RegisterUser.execute(input: RegisterUserInput) -> UserOutput needs { UserRepository } fails { UserError } {
-    UserOutput.of(UserRepository.add(Email.of(input.email)?, DisplayName.of(input.name)?)?)
+pub fn RegisterUser.execute(work: blog_backend.shared.kernel.Work, input: RegisterUserInput) -> UserOutput
+    needs { UserRepository }
+    fails { UserError }
+{
+    UserOutput.of(UserRepository.add(work, Email.of(input.email)?, DisplayName.of(input.name)?)?)
 }

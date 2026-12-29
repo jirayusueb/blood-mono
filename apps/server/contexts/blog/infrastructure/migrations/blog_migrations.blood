@@ -1,12 +1,9 @@
 namespace blog_backend.blog
 
-/// Every migration, oldest first. Never edit one that has shipped: append another. Versions are
-/// shared by every context, so take the next free number (see `bootstrap/database/migrations.blood`).
-///
 /// Times are nanoseconds since the Unix epoch. `published_at` is when a post first went public.
 /// `deleted_at` is set on a deleted post, whose `slug` then ends in `~` and its id so that another can take it.
-/// `post_tags.public_since` repeats it while the post is public, and is null otherwise, so that a tag's
-/// posts can be read in order from one index.
+/// `post_tags.public_since` repeats `published_at` while the post is public, and is null otherwise, so that a
+/// tag's posts can be read in order from one index.
 /// `post_search` holds the public posts alone, under their ids, as `search_text` writes them.
 /// `author_id` has no foreign key: the users table belongs to another context.
 pub fn blog_migrations() -> Vec<sql.Migration> {

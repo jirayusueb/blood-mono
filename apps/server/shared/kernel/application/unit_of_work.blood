@@ -10,7 +10,10 @@ pub service UnitOfWork {
 }
 
 /// Commits what `body` wrote with the `Work` it is given, or rolls it all back when `body` or the commit fails.
-pub fn UnitOfWork.run<T>(body: |Work| -> T from { body } fails E) -> T needs { UnitOfWork } fails { UnitOfWorkError, E } {
+pub fn UnitOfWork.run<T>(body: |Work| -> T from { body } fails E) -> T
+    needs { UnitOfWork }
+    fails { UnitOfWorkError, E }
+{
     let work = UnitOfWork.begin()?
     errdefer UnitOfWork.rollback(work)
     let out = body(work)?

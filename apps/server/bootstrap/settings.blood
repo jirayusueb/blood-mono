@@ -4,21 +4,42 @@ namespace blog_backend
 @derive(Eq, Show)
 pub struct BadSetting { pub name: str, pub expected: str }
 
+/// The SQLite file: `BLOG_DB`, by default `blog.db` in the working directory.
+pub fn database_path() -> str needs { std.sys.Env } { std.sys.Env.var("BLOG_DB") ?? "blog.db" }
+
 /// The sites allowed to call the API from a browser: `WEB_ORIGINS`, separated by commas.
-pub fn web_origins() -> Vec<str> needs { std.sys.Env } {
+pub fn web_origins() -> Vec<str> needs { std.sys.Env } fails { BadSetting } {
     let text = std.sys.Env.var("WEB_ORIGINS") ?? "http://localhost:3000"
-    let out: Vec<str> = []
-    for part in text.split(",") {
-        let origin = part.trim().clone()
-        if !origin.is_empty() { out.push(origin) }
+    let origins = [part.trim().clone() for part in text.split(",") if !part.trim().is_empty()]
+    for origin in origins {
+        if !is_origin(origin) {
+            fail BadSetting {
+                name: "WEB_ORIGINS", expected: "origins such as https://example.com, in lower case and with no path",
+            }
+        }
     }
-    out
+    origins
+}
+
+/// As a browser writes it in `Origin`, or it would never match. `null` stands for any sandboxed page.
+priv fn is_origin(s: str) -> bool {
+    let parts = s.split("://")
+    if parts.len() != 2 || (parts[0] != "https" && parts[0] != "http") || parts[1].is_empty() { return false }
+    let bytes: [u8] = parts[1]
+    for b in bytes {
+        let fits = std.text.is_ascii_alnum(b) && std.text.ascii_lower(b) == b
+        if !fits && b != '-' && b != '.' && b != ':' && b != '[' && b != ']' { return false }
+    }
+    true
 }
 
 /// The session cookie: `AUTH_COOKIE_DOMAIN` (default: only this host), `AUTH_COOKIE_SECURE`
 /// (default `true`; plain-HTTP development needs `false`) and `AUTH_COOKIE_SAME_SITE` (default
 /// `lax`; `none` only when the web app is on an unrelated domain).
-pub fn session_cookie() -> blog_backend.auth.SessionCookie needs { std.sys.Env } fails { BadSetting, blog_backend.auth.AuthError } {
+pub fn session_cookie() -> blog_backend.auth.SessionCookie
+    needs { std.sys.Env }
+    fails { BadSetting, blog_backend.auth.BadCookieSettings }
+{
     let secure = match std.sys.Env.var("AUTH_COOKIE_SECURE") ?? "true" {
         "true" => true,
         "false" => false,
@@ -35,11 +56,11 @@ pub fn session_cookie() -> blog_backend.auth.SessionCookie needs { std.sys.Env }
 
 /// The blog's one account, made at the start when its email is new: `AUTHOR_EMAIL`, `AUTHOR_PASSWORD` and
 /// `AUTHOR_NAME`. `None` when there is no `AUTHOR_EMAIL`. A missing password only matters when there is no
-/// account yet, so `seed_author` decides on it.
-pub fn author() -> Option<blog_backend.auth.SeedAuthorInput> needs { std.sys.Env } fails { BadSetting } {
+/// account yet, so `SeedAccount` decides on it.
+pub fn author() -> Option<blog_backend.auth.SeedAccountInput> needs { std.sys.Env } fails { BadSetting } {
     let email = std.sys.Env.var("AUTHOR_EMAIL") ?? ""
     if email.is_empty() { return .None }
-    .Some(blog_backend.auth.SeedAuthorInput {
+    .Some(blog_backend.auth.SeedAccountInput {
         email,
         name: std.sys.Env.var("AUTHOR_NAME") ?? fail BadSetting { name: "AUTHOR_NAME", expected: "the author's name" },
         password: std.sys.Env.var("AUTHOR_PASSWORD") ?? "",

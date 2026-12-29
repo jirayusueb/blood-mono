@@ -1,0 +1,49 @@
+namespace blog_backend.auth
+
+test "a session is gone after 7 days" {
+    provide { std.sys.Clock.Test, std.sys.Random.Live, Auth.Fake } {
+        let ada = signed_in_author()?
+        std.sys.Clock.Test.advance(std.time.seconds(SESSION_LIFETIME_SECONDS - 1))
+        assert FindSignedInUser.execute(ada.token)? is .Some(_)
+        std.sys.Clock.Test.advance(std.time.seconds(1))
+        assert FindSignedInUser.execute(ada.token)? is .None
+        assert SessionRepository.find(SessionToken.of(ada.token).fingerprint())? is .None
+    }
+}
+
+test "coming back keeps a session alive, reading it doesn't" {
+    provide { std.sys.Clock.Test, std.sys.Random.Live, Auth.Fake } {
+        let ada = signed_in_author()?
+        let .Some(fresh) = RenewSession.execute(ada.token)? else { assert false; return }
+        assert !fresh.renewed && fresh.signed_in.expires_at == ada.expires_at
+        // Twice as long as a session lasts, with a visit every six days.
+        for _ in 1..=3 {
+            std.sys.Clock.Test.advance(std.time.seconds(SESSION_LIFETIME_SECONDS - SESSION_RENEWAL_SECONDS))
+            let .Some(seen) = RenewSession.execute(ada.token)? else { assert false; return }
+            assert seen.renewed && seen.signed_in.token == ada.token
+        }
+        std.sys.Clock.Test.advance(std.time.seconds(SESSION_LIFETIME_SECONDS - 1))
+        assert FindSignedInUser.execute(ada.token)? is .Some(_)
+        std.sys.Clock.Test.advance(std.time.seconds(1))
+        assert RenewSession.execute(ada.token)? is .None
+    }
+}
+
+/// Someone signs out just before the renewed session would be stored.
+priv layer SessionRepository.SignedOutMeanwhile: SessionRepository needs { SessionRepository } {
+    fn add(session: Session) fails { AuthError } { SessionRepository.add(session)? }
+    fn find(fingerprint: str) -> Option<Session> fails { AuthError } { SessionRepository.find(fingerprint)? }
+    fn replace(session: Session) -> bool fails { AuthError } {
+        SessionRepository.remove(session.fingerprint())?
+        SessionRepository.replace(session)?
+    }
+    fn remove(fingerprint: str) fails { AuthError } { SessionRepository.remove(fingerprint)? }
+}
+
+test "a session ended while it is renewed stays ended" {
+    provide { std.sys.Clock.Test, std.sys.Random.Live, Auth.Fake, SessionRepository.SignedOutMeanwhile } {
+        let ada = signed_in_author()?
+        std.sys.Clock.Test.advance(std.time.seconds(SESSION_RENEWAL_SECONDS))
+        assert RenewSession.execute(ada.token)? is .None
+    }
+}

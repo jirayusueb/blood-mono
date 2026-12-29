@@ -1,7 +1,6 @@
 namespace blog_backend.blog
 
 /// `status` is `draft`, `published` or `archived`.
-@derive(Eq, Show)
 pub struct OwnPostOutput {
     pub id: u64,
     pub title: str,

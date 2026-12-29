@@ -73,7 +73,8 @@ export class Blog extends Context.Service<
     getOwn(id: number): Effect.Effect<OwnPost, ApiError>
     /** A blank slug lets the backend make one from the title. */
     create(draft: PostDraft): Effect.Effect<OwnPost, ApiError>
-    update(id: number, draft: PostDraft): Effect.Effect<OwnPost, ApiError>
+    /** Fails with `edited-elsewhere` unless `editedFrom`, an `updated_at`, is still the newest version. */
+    update(id: number, draft: PostDraft, editedFrom: string): Effect.Effect<OwnPost, ApiError>
     publish(id: number): Effect.Effect<OwnPost, ApiError>
     archive(id: number): Effect.Effect<OwnPost, ApiError>
     delete(id: number): Effect.Effect<void, ApiError>
@@ -109,8 +110,13 @@ export class Blog extends Context.Service<
               HttpClientRequest.bodyJsonUnsafe(slug.trim() === '' ? rest : { ...rest, slug }),
             ),
           ),
-        update: (id, draft) =>
-          send(OwnPost, HttpClientRequest.put(`/blog/posts/${id}`).pipe(HttpClientRequest.bodyJsonUnsafe(draft))),
+        update: (id, draft, editedFrom) =>
+          send(
+            OwnPost,
+            HttpClientRequest.put(`/blog/posts/${id}`).pipe(
+              HttpClientRequest.bodyJsonUnsafe({ ...draft, updated_at: editedFrom }),
+            ),
+          ),
         publish: (id) => send(OwnPost, HttpClientRequest.post(`/blog/posts/${id}/publish`)),
         archive: (id) => send(OwnPost, HttpClientRequest.post(`/blog/posts/${id}/archive`)),
         delete: (id) => client.execute(HttpClientRequest.delete(`/blog/posts/${id}`)).pipe(Effect.asVoid, orApiError),

@@ -1,0 +1,15 @@
+namespace blog_backend.blog
+
+priv fn cursor_at(id: u64) -> Cursor { Cursor { sort_key: 5, id } }
+
+test "a page ends at its last item, and only when another follows" {
+    let request = PageRequest { after: .None, size: 2 }
+    let three: Vec<u64> = [9, 8, 7]
+    let cut = Page.of<u64>(move three, request, { id => cursor_at(id) })
+    assert cut.items == [9, 8] && cut.next == .Some(cursor_at(8))
+    let two: Vec<u64> = [9, 8]
+    let whole = Page.of<u64>(move two, request, { id => cursor_at(id) })
+    assert whole.items == [9, 8] && whole.next is .None
+    let none: Vec<u64> = []
+    assert Page.of<u64>(move none, request, { id => cursor_at(id) }).next is .None
+}
