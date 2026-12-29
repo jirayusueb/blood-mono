@@ -17,7 +17,7 @@ pub service Auth {
     fn get_session(cookie_token: Option<str>) -> http.With<Option<SignedInResponse>> fails { AuthError, http.Answered }
 }
 
-pub layer Auth.Http(move session_cookie: SessionCookie): Auth
+pub layer Auth.UseCases(move session_cookie: SessionCookie): Auth
     needs { UserDirectory, AccountRepository, SessionRepository, PasswordHasher, TokenGenerator, std.sys.Clock }
 {
     fn sign_in(request: SignInRequest) -> http.With<SignedInResponse> fails { AuthError } {

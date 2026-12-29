@@ -2,26 +2,57 @@
 /// directory); `bootstrap/settings.blood` reads the other environment variables.
 namespace blog_backend
 
-pub fn main() fails { std.sys.IoError, http.RouteConflict, sql.Error, BadSetting, blog_backend.auth.AuthError } {
+pub fn main() -> u8 {
     provide { std.sys.Host, std.Log.Null } {
-        let path = std.sys.Env.var("BLOG_DB") ?? "blog.db"
-        let origins = web_origins()
-        let cookie = session_cookie()?
-        let author = author()?
-        provide { log.Stderr(log_config()?), sql.sqlite.Open(path, .{}) } {
-            let applied = sql.migrate(all_migrations())?
-            provide { Blog.Live, Users.Live, Auth.Live, blog_backend.auth.Auth.Http(move cookie) } {
-                make_author(author)?
-                // Each layer wraps the ones before it, so a request passes them from the last to the first.
-                provide {
-                    blog_backend.blog.Blog.Logged, blog_backend.auth.Auth.Logged, Api.Mounts, Api.App,
-                    ProblemAnswers, WebEdge(move origins), RequestLog
-                } {
-                    std.Log.info("listening on http://localhost:8080", [
-                        .Str("db", path),
-                        .Uint("migrations_applied", applied),
-                    ])
-                    http.serve(8080)?
+        // Left uncaught, an error would show only its type, not which setting is wrong.
+        try {
+            start()?
+            0
+        } catch {
+            BadSetting { name, expected } => refuse_to_start("$name must be $expected"),
+            CantStart { cause } => refuse_to_start(cause),
+            e => refuse_to_start("database: $e"),
+        }
+    }
+}
+
+priv struct CantStart { cause: str }
+
+priv fn refuse_to_start(cause: str) -> u8 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("can't start: $cause")
+    1
+}
+
+priv fn start()
+    needs { std.sys.Host, std.Log }
+    fails { BadSetting, CantStart, sql.Error }
+{
+    let path = std.sys.Env.var("BLOG_DB") ?? "blog.db"
+    let origins = web_origins()
+    let cookie = session_cookie() catch {
+        BadSetting { name, expected } => fail BadSetting { name, expected },
+        e => fail CantStart { cause: "session cookie: $e" },
+    }
+    let author = author()?
+    provide { log.Stderr(log_config()?), sql.sqlite.Open(path, .{}) } {
+        let applied = sql.migrate(all_migrations())?
+        provide {
+            blog_backend.blog.Blog.Live, blog_backend.users.Users.Live, blog_backend.auth.Auth.Live,
+            blog_backend.auth.Auth.UseCases(move cookie)
+        } {
+            make_author(author) catch { e => fail CantStart { cause: "author account: $e" } }
+            // Each layer wraps the ones before it, so a request passes them from the last to the first.
+            provide {
+                blog_backend.blog.Blog.Logged, blog_backend.auth.Auth.Logged, Api.Mounts, Api.Http.App,
+                ProblemAnswers, WebEdge(move origins), RequestLog
+            } {
+                std.Log.info("listening on http://localhost:8080", [
+                    .Str("db", path),
+                    .Uint("migrations_applied", applied),
+                ])
+                http.serve(8080) catch {
+                    std.sys.IoError { kind, .. } => fail CantStart { cause: "port 8080: $kind" },
+                    e => fail CantStart { cause: "$e" },
                 }
             }
         }

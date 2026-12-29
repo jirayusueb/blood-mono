@@ -5,7 +5,7 @@ one for the code you change.
 
 ## Setup
 
-- Node with npm, and Blood 0.0.21 in `~/.blood/bin`. To call `blood` itself: `export PATH="$HOME/.blood/bin:$PATH"`.
+- Node with npm, and Blood 0.0.26 in `~/.blood/bin`. To call `blood` itself: `export PATH="$HOME/.blood/bin:$PATH"`.
 - `npm install` from this folder installs the web app's packages.
 - Copy `.env.example` to `.env`, here and in `apps/web`, and fill it in.
 - Run every command from this folder.
@@ -36,7 +36,6 @@ Use the quick check while working. Run the full ones once, at the end.
 
 - `apps/server`: the API, domain-driven, one folder per bounded context.
 - `apps/web`: the single-page app, in Feature-Sliced Design.
-- `blood/`: a clone of the Blood compiler, for reference only. Never change it, commit it, or build from inside it.
 
 The browser calls `/api/*`, which is forwarded to the API without that prefix. A production host must do the same.
 

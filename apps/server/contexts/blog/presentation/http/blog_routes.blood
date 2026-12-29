@@ -53,7 +53,7 @@ priv fn author_of(cookie: Option<str>) -> blog_backend.shared.kernel.UserId need
 /// Drafts are among these, so no cache on the way may keep them.
 priv fn private_answer<T>(move body: T) -> http.With<T> { http.With.ok(body).with_header("Cache-Control", "no-store") }
 
-pub layer Blog.Http: Blog needs { PostRepository, PostSearch, MarkdownRenderer, CurrentAuthor, AuthorDirectory, std.sys.Clock } {
+pub layer Blog.UseCases: Blog needs { PostRepository, PostSearch, MarkdownRenderer, CurrentAuthor, AuthorDirectory, std.sys.Clock } {
     fn list_published(tag: Option<str>, cursor: Option<str>) -> PostPageResponse fails { BlogError, http.Answered } {
         let after = blog_backend.shared.kernel.cursor_from(cursor)?
         PostPageResponse.of(ListPublishedPosts.execute(ListPublishedPostsInput { tag: tag.clone(), after })?)

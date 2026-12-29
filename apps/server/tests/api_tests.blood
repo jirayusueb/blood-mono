@@ -8,8 +8,8 @@ test "auth reaches users through the ACL, and the cookie signs the browser in" {
     let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
     provide {
         std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null,
-        sql.sqlite.MemoryWith(migrations: all_migrations()), Blog.Live, Users.Live, Auth.Live,
-        blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App, WebEdge([WEB]), http.Exchange.FromApp
+        sql.sqlite.MemoryWith(migrations: all_migrations()), blog_backend.blog.Blog.Live, blog_backend.users.Users.Live, blog_backend.auth.Auth.Live,
+        blog_backend.auth.Auth.UseCases(move cookie), Api.Mounts, Api.Http.App, WebEdge([WEB]), http.Exchange.FromApp
     } {
         let server = http.TestServer.new()?
         seed("ada@example.com", "Ada")?
@@ -41,8 +41,8 @@ test "only known origins may change anything or read across origins" {
     let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
     provide {
         std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null,
-        sql.sqlite.MemoryWith(migrations: all_migrations()), Blog.Live, Users.Live, Auth.Live,
-        blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App, WebEdge([WEB]), http.Exchange.FromApp
+        sql.sqlite.MemoryWith(migrations: all_migrations()), blog_backend.blog.Blog.Live, blog_backend.users.Users.Live, blog_backend.auth.Auth.Live,
+        blog_backend.auth.Auth.UseCases(move cookie), Api.Mounts, Api.Http.App, WebEdge([WEB]), http.Exchange.FromApp
     } {
         let server = http.TestServer.new()?
         let evil = server.call(http.TestReq.post("/v1/auth/sign-in/email").header("Origin", "https://evil.example").body_json(ADA))
@@ -77,8 +77,8 @@ test "a post goes from its author's draft to everyone's page and back" {
     let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
     provide {
         std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null,
-        sql.sqlite.MemoryWith(migrations: all_migrations()), Blog.Live, Users.Live, Auth.Live,
-        blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App, http.Exchange.FromApp
+        sql.sqlite.MemoryWith(migrations: all_migrations()), blog_backend.blog.Blog.Live, blog_backend.users.Users.Live, blog_backend.auth.Auth.Live,
+        blog_backend.auth.Auth.UseCases(move cookie), Api.Mounts, Api.Http.App, http.Exchange.FromApp
     } {
         let server = http.TestServer.new()?
         let ada = signed_in(server, "ada@example.com", "Ada")?
@@ -128,8 +128,8 @@ test "asking for the session renews the cookie once a day, and no other way in i
     let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
     provide {
         std.sys.Clock.Test, std.sys.Random.Live, std.Log.Null,
-        sql.sqlite.MemoryWith(migrations: all_migrations()), Blog.Live, Users.Live, Auth.Live,
-        blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App, http.Exchange.FromApp
+        sql.sqlite.MemoryWith(migrations: all_migrations()), blog_backend.blog.Blog.Live, blog_backend.users.Users.Live, blog_backend.auth.Auth.Live,
+        blog_backend.auth.Auth.UseCases(move cookie), Api.Mounts, Api.Http.App, http.Exchange.FromApp
     } {
         let server = http.TestServer.new()?
         let ada = signed_in(server, "ada@example.com", "Ada")?
@@ -155,8 +155,8 @@ test "an author edits and deletes a draft" {
     let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
     provide {
         std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null,
-        sql.sqlite.MemoryWith(migrations: all_migrations()), Blog.Live, Users.Live, Auth.Live,
-        blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App, http.Exchange.FromApp
+        sql.sqlite.MemoryWith(migrations: all_migrations()), blog_backend.blog.Blog.Live, blog_backend.users.Users.Live, blog_backend.auth.Auth.Live,
+        blog_backend.auth.Auth.UseCases(move cookie), Api.Mounts, Api.Http.App, http.Exchange.FromApp
     } {
         let server = http.TestServer.new()?
         let ada = signed_in(server, "ada@example.com", "Ada")?
@@ -186,8 +186,8 @@ test "a list goes on where its cursor says" {
     let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
     provide {
         std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null,
-        sql.sqlite.MemoryWith(migrations: all_migrations()), Blog.Live, Users.Live, Auth.Live,
-        blog_backend.auth.Auth.Http(move cookie), Api.Mounts, Api.App, http.Exchange.FromApp
+        sql.sqlite.MemoryWith(migrations: all_migrations()), blog_backend.blog.Blog.Live, blog_backend.users.Users.Live, blog_backend.auth.Auth.Live,
+        blog_backend.auth.Auth.UseCases(move cookie), Api.Mounts, Api.Http.App, http.Exchange.FromApp
     } {
         let server = http.TestServer.new()?
         let ada = signed_in(server, "ada@example.com", "Ada")?

@@ -5,17 +5,17 @@ namespace blog_backend
 @derive(http.Api)
 pub service Api {
     @http.mount(path: "/v1/blog")
-    fn blog_api(mut r: http.At<blog_backend.blog.Blog.Routes>) -> http.Response
+    fn blog_api(mut r: http.At<blog_backend.blog.Blog.Http.Routes>) -> http.Response
 
     @http.mount(path: "/v1/auth")
-    fn auth_api(mut r: http.At<blog_backend.auth.Auth.Routes>) -> http.Response
+    fn auth_api(mut r: http.At<blog_backend.auth.Auth.Http.Routes>) -> http.Response
 }
 
 pub layer Api.Mounts: Api needs { blog_backend.blog.Blog, blog_backend.auth.Auth } {
-    fn blog_api(mut r: http.At<blog_backend.blog.Blog.Routes>) -> http.Response {
-        blog_backend.blog.Blog.handle(mut r)
+    fn blog_api(mut r: http.At<blog_backend.blog.Blog.Http.Routes>) -> http.Response {
+        blog_backend.blog.Blog.Http.handle(mut r)
     }
-    fn auth_api(mut r: http.At<blog_backend.auth.Auth.Routes>) -> http.Response {
-        blog_backend.auth.Auth.handle(mut r)
+    fn auth_api(mut r: http.At<blog_backend.auth.Auth.Http.Routes>) -> http.Response {
+        blog_backend.auth.Auth.Http.handle(mut r)
     }
 }

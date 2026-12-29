@@ -19,7 +19,7 @@ priv fn both_migrations() -> Vec<sql.Migration> {
 test "a seed that can't store its account leaves the email free, and says why" {
     let input = SeedAuthorInput { email: "ada@example.com", name: "Ada", password: "correct horse" }
     provide {
-        std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: both_migrations()), Users.Live,
+        std.sys.Clock.Live, sql.sqlite.MemoryWith(migrations: both_migrations()), blog_backend.users.Users.Live,
         UserDirectory.Users, blog_backend.shared.kernel.UnitOfWork.Sql, PasswordHasher.Plain
     } {
         provide { AccountRepository.Down } {

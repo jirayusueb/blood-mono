@@ -14,9 +14,9 @@ test "every error answer is a problem, and one that is ours names itself" {
     let cookie = blog_backend.auth.SessionCookie.of(.None, false, http.SameSite.Lax)?
     provide {
         std.sys.Clock.Live, std.sys.Random.Live, std.Log.Null,
-        sql.sqlite.MemoryWith(migrations: all_migrations()), Blog.Live, Users.Live, Auth.Live,
-        blog_backend.auth.Auth.Http(move cookie), blog_backend.blog.Blog.Logged, blog_backend.auth.Auth.Logged,
-        Api.Mounts, Api.App, ProblemAnswers, WebEdge([WEB]), http.Exchange.FromApp
+        sql.sqlite.MemoryWith(migrations: all_migrations()), blog_backend.blog.Blog.Live, blog_backend.users.Users.Live, blog_backend.auth.Auth.Live,
+        blog_backend.auth.Auth.UseCases(move cookie), blog_backend.blog.Blog.Logged, blog_backend.auth.Auth.Logged,
+        Api.Mounts, Api.Http.App, ProblemAnswers, WebEdge([WEB]), http.Exchange.FromApp
     } {
         let server = http.TestServer.new()?
         let ada = signed_in(server, "ada@example.com", "Ada")?
