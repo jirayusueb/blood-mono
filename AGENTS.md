@@ -5,7 +5,7 @@ one for the code you change.
 
 ## Setup
 
-- Node with npm, and Blood 0.0.27 in `~/.blood/bin`. To call `blood` itself: `export PATH="$HOME/.blood/bin:$PATH"`.
+- Node with npm, and Blood 0.0.30 in `~/.blood/bin`. To call `blood` itself: `export PATH="$HOME/.blood/bin:$PATH"`.
 - `npm install` from this folder installs the web app's packages.
 - Copy `.env.example` to `.env`, here and in `apps/web`, and fill it in.
 - Run every command from this folder.
