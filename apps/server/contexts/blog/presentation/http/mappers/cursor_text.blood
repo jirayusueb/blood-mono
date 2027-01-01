@@ -6,7 +6,7 @@ pub fn Cursor.to_text(cursor: Cursor) -> str {
     std.enc.base64_str(text, .UrlNoPad)
 }
 
-pub fn Cursor.of_text(text: str) -> Cursor fails { BlogError } {
+pub fn Cursor.of_text(text: str) -> Cursor fails { RequestError } {
     parse_cursor(text) catch { _ => fail .BadCursor }
 }
 
@@ -20,7 +20,7 @@ priv fn parse_cursor(text: str) -> Cursor fails { std.Malformed, std.Overflow, s
 }
 
 /// What `?cursor=` holds, absent on the first page.
-pub fn cursor_from(query: Option<str>) -> Option<Cursor> fails { BlogError } {
+pub fn cursor_from(query: Option<str>) -> Option<Cursor> fails { RequestError } {
     query.clone().map({ move text => Cursor.of_text(text)? })
 }
 

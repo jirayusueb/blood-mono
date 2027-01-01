@@ -1,0 +1,14 @@
+namespace blog_backend.blog
+
+/// What a request holds can't be read, so no use case was asked.
+@derive(Copy, Eq, Show)
+pub enum RequestError { BadCursor, BadVersion }
+
+impl blog_backend.shared.kernel.AppError for RequestError {
+    fn failure(e: Self) -> blog_backend.shared.kernel.Failure {
+        match e {
+            .BadCursor => .validation("bad-cursor", "This is not a cursor from an earlier page."),
+            .BadVersion => .validation("bad-version", "This is not the `updated_at` of a version of the post."),
+        }
+    }
+}

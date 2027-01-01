@@ -7,8 +7,6 @@ pub enum BlogError {
     BadTags,
     BadContent,
     BadSearch,
-    BadCursor,
-    BadVersion,
     EmptyContent,
     SlugTaken,
     /// The post has been public, so links to its slug may exist.
@@ -37,8 +35,6 @@ impl blog_backend.shared.kernel.AppError for BlogError {
             .BadSearch => .validation(
                 "bad-search", "A search has 1 to $MAX_QUERY_CHARS characters, with at least one letter or digit.",
             ),
-            .BadCursor => .validation("bad-cursor", "This is not a cursor from an earlier page."),
-            .BadVersion => .validation("bad-version", "This is not the `updated_at` of a version of the post."),
             .EmptyContent => .validation("empty-content", "A public post can't be empty."),
             .SignedOut => .unauthorized("signed-out", "Sign in first."),
             .Missing => .not_found("post-missing", "There is no such post."),

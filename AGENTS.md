@@ -17,6 +17,7 @@ npm run dev:server                                       # API on http://localho
 npm run dev:web                                          # web on http://localhost:3000, in a second terminal
 
 npm run typecheck --workspace apps/web                   # quick check, web
+npm test --workspace apps/web                            # quick check, the editor's Markdown
 blood test -k <name> apps/server                         # quick check, server: only the tests that match
 
 npm run build:web                                        # before a web change is done

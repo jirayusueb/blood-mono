@@ -26,6 +26,10 @@ test "every error answer is a problem, and one that is ours names itself" {
         )?
         assert is_problem(server.get("/v1/blog/me/posts"), 401, "signed-out")?
         assert is_problem(server.get("/v1/blog/posts?cursor=nonsense"), 400, "bad-cursor")?
+        // Who asks comes before what they ask.
+        assert is_problem(server.get("/v1/blog/me/posts?cursor=nonsense"), 401, "signed-out")?
+        let unreadable = "{\"title\":\"A\",\"slug\":\"a\",\"content\":\"\",\"tags\":[],\"updated_at\":\"now\"}"
+        assert is_problem(server.call(http.TestReq.put("/v1/blog/posts/1").body_json(unreadable)), 401, "signed-out")?
         assert is_problem(server.get("/v1/blog/posts/none"), 404, "post-missing")?
 
         assert server.call(http.TestReq.post("/v1/blog/posts").header("Cookie", ada).body_json(POST)).status == 201

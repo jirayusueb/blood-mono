@@ -1,11 +1,16 @@
 namespace blog_backend.auth
 
-/// For other contexts, so they never learn the cookie's name or what a token looks like.
-pub fn signed_in_user_of(cookie_header: Option<str>) -> Option<AuthUserOutput>
-    needs { UserDirectory, SessionRepository, std.sys.Clock }
-    fails { AuthError }
-{
-    let .Some(header) = cookie_header else { return .None }
-    let .Some(token) = http.Cookie.get(header, SESSION_COOKIE) else { return .None }
-    FindSignedInUser.execute(token)?
+/// All that other contexts need of this one. They hand over the `Cookie` header unread, and never learn the cookie's
+/// name, what a token looks like, or what it takes to find its user.
+pub service SignedInUser {
+    /// `None` when nobody is signed in.
+    fn from_cookies(header: Option<str>) -> Option<AuthUserOutput> fails { AuthError }
+}
+
+pub layer SignedInUser.Session: SignedInUser needs { UserDirectory, SessionRepository, std.sys.Clock } {
+    fn from_cookies(header: Option<str>) -> Option<AuthUserOutput> fails { AuthError } {
+        let .Some(cookies) = header else { return .None }
+        let .Some(token) = http.Cookie.get(cookies, SESSION_COOKIE) else { return .None }
+        FindSignedInUser.execute(token)?
+    }
 }

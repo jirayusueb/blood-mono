@@ -1,5 +1,6 @@
 namespace blog_backend.auth
 
 pub bundle Auth.Live = {
-    UserDirectory.Users, AccountRepository.Sql, SessionRepository.Sql, PasswordHasher.Argon2, TokenGenerator.Random
+    UserDirectory.Users, AccountRepository.Sql, SessionRepository.Sql, PasswordHasher.Argon2, TokenGenerator.Random,
+    SignedInUser.Session
 }

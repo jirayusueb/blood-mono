@@ -43,7 +43,8 @@ what belongs to the program as a whole.
 - Deleting a post is an entity's method that marks it, never a `DELETE`. Every new query on posts leaves deleted ones
   out, and what was unique about one is free again.
 - Each context has its own errors, and there are no error mappers: one that reaches a client is an `AppError`, which
-  says its kind, name and message beside its variants. Only the kernel says which kind gets which HTTP status.
+  says its kind, name and message beside its variants. What can't be read in a request is an error of the
+  presentation, not of the domain. Only the kernel says which kind gets which HTTP status.
 - Raise errors with `fails` and pass them on with `?`. In a `catch`, name the failure you expect and pass on the
   rest; never swallow it. A foreign error, of a package or another context, becomes `Internal` where it is caught.
 - Saving says which version was read, and is refused when the stored one is newer: apply the change to that one again.
