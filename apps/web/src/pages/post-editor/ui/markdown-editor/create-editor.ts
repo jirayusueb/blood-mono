@@ -3,7 +3,7 @@ import { TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
 import { NodeSelection, Selection } from '@tiptap/pm/state'
-import { hasUnclearMarks, reachesReaders } from './backend-markdown'
+import { hasHtmlBlock, hasUnclearMarks, reachesReaders } from './backend-markdown'
 import { Callout } from './callout'
 import { CodeBlockWithBar } from './code-block'
 import { FormatMenu } from './format-menu'
@@ -19,7 +19,7 @@ import {
 import { PasteMarkdown } from './paste-markdown'
 import { everyAddressReachesReaders, hasTheSameParts, readsTheSame, showsTheSame, tabsInCode } from './reads-the-same'
 import { SlashMenu } from './slash-menu'
-import { CellKeys, CellOfText, HeaderOfText } from './table-cells'
+import { CellKeys, CellOfText, HeaderOfText, TableAsWritten } from './table-cells'
 import { TableMenu } from './table-menu'
 
 /** Whether the editor can show `markdown` and give it back without changing what a reader sees. */
@@ -30,7 +30,7 @@ export const keepsMeaning = (editor: Editor, markdown: string) => {
   } catch {
     return false
   }
-  if (hasUnclearMarks(markdown)) return false
+  if (hasUnclearMarks(markdown) || hasHtmlBlock(markdown)) return false
   const written = editor.getMarkdown()
   return readsTheSame(markdown, written) && tabsInCode(markdown) <= tabsInCode(written)
 }
@@ -96,7 +96,8 @@ export const createMarkdownEditor = ({
       ImageFromLink,
       TaskListAsWritten,
       TaskItemOfText.configure({ nested: true }),
-      TableKit.configure({ table: { renderWrapper: true }, tableCell: false, tableHeader: false }),
+      TableAsWritten.configure({ renderWrapper: true }),
+      TableKit.configure({ table: false, tableCell: false, tableHeader: false }),
       CellOfText,
       HeaderOfText,
       CellKeys,

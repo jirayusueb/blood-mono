@@ -1,5 +1,5 @@
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 // The browser calls `/api/*`; Vite forwards it to the Blood backend.
 // `BLOG_API_URL` overrides the origin.
@@ -16,4 +16,5 @@ export default defineConfig({
   server: { port: 3000, proxy },
   preview: { port: 3000, proxy },
   plugins: [tailwindcss()],
+  test: { environment: 'happy-dom' },
 })

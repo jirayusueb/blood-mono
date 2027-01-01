@@ -1,8 +1,15 @@
 import { type Editor, Extension } from '@tiptap/core'
-import { TableCell, TableHeader } from '@tiptap/extension-table'
+import { Table, TableCell, TableHeader } from '@tiptap/extension-table'
 import { type EditorState, Plugin, TextSelection } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 import { isInTable, nextCell, selectionCell } from '@tiptap/pm/tables'
+
+/** TipTap puts empty lines around a table, which would come back as an empty paragraph between two of them. */
+export const TableAsWritten = Table.extend({
+  renderMarkdown(node, helpers, context) {
+    return (this.parent?.(node, helpers, context) ?? '').trim()
+  },
+})
 
 // A cell in Markdown is one line of text.
 export const CellOfText = TableCell.extend({ content: 'paragraph' })

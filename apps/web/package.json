@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },
@@ -36,10 +37,12 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4",
     "@types/node": "^25",
+    "happy-dom": "^21.0.4",
     "shadcn": "^4.24.1",
     "tailwindcss": "^4",
     "tw-animate-css": "^1.5.0",
     "typescript": "^5",
-    "vite": "^8"
+    "vite": "^8",
+    "vitest": "^5.1.2"
   }
 }

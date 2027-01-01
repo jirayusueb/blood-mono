@@ -7,8 +7,8 @@ The blog's single-page app: Effect UI, TypeScript, Vite, Tailwind. No React. Com
 
 - It is experimental: read `node_modules/effect/ai-docs/src/90_ui` before writing UI, and don't write it from memory
   or as if it were React.
-- There are no automated tests yet, so look at the page you changed: light and dark, at a phone's width, and with the
-  keyboard alone.
+- Only the editor's Markdown has automated tests, so look at the page you changed: light and dark, at a phone's width,
+  and with the keyboard alone.
 - `VITE_SITE_URL` is the site's public address, which link previews need. Set it for production.
 
 ## Structure
@@ -28,8 +28,8 @@ look that has many rules of its own, such as search or diagrams, has its own sty
   ended session and a careless click.
 - A command that changes a post refreshes every query that shows posts.
 - Heavy code (the editor, code colours, diagrams) loads only when it is needed. Readers never download the editor.
-- The editor must give back the Markdown it was given. A new kind of block needs reading, writing and a look in the
-  finished post.
+- The editor must give back the Markdown it was given. A new kind of block needs reading, writing, a test
+  of both, and a look in the finished post.
 - Say an error in words that help, beside the thing that caused it, and move the focus there.
 
 ## Design

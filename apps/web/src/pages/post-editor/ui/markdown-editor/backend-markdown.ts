@@ -68,6 +68,17 @@ export const backendRules = {
 
 const backend = new Marked({ tokenizer: backendRules })
 
+const withHtmlBlocks = new Marked({ tokenizer: { ...backendRules, html: () => false } })
+
+/** Whether it has a block of HTML. The backend shows all of that as it is typed, and the editor the Markdown in it. */
+export const hasHtmlBlock = (markdown: string) => {
+  let isAny = false
+  withHtmlBlocks.walkTokens(withHtmlBlocks.lexer(markdown), ({ type }) => {
+    isAny ||= type === 'html'
+  })
+  return isAny
+}
+
 const STRAY =
   /(?<=^|\S)\*+|\*+(?=\S|$)|(?<![\p{L}\p{N}\s])_+|(?<![\p{L}\p{N}])_+(?=\S|$)|(?<=\S)_+(?![\p{L}\p{N}])|~~+/gu
 

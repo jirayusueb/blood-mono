@@ -152,10 +152,11 @@ export const StarterKitAsWritten = StarterKit.extend({
             'paragraph (paragraph | bulletList | orderedList | taskList | codeBlock | image | blockquote | callout)*',
           // An empty point under another is written with a space that doesn't break.
           parseMarkdown(token, helpers) {
-            const isEmpty = /^\s*(?:&nbsp;|\u00a0)\s*$/.test(token.text ?? '')
-            return isEmpty
-              ? helpers.createNode('listItem', undefined, [helpers.createNode('paragraph')])
-              : (this.parent?.(token, helpers) ?? [])
+            const [first, ...inside] = token.tokens ?? []
+            const isEmpty = /^\s*(?:&nbsp;|\u00a0)\s*$/.test(first?.text ?? '')
+            if (!isEmpty) return this.parent?.(token, helpers) ?? []
+            const blocks = (helpers.parseBlockChildren ?? helpers.parseChildren)(inside)
+            return helpers.createNode('listItem', undefined, [helpers.createNode('paragraph'), ...blocks])
           },
         })
       }
