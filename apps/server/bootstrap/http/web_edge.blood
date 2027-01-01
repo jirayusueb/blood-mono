@@ -4,7 +4,10 @@ namespace blog_backend
 /// with cookies (CORS), and only they may send a request that changes something. The second rule
 /// is the CSRF guard: a browser sends the session cookie along whichever site asked. Browsers
 /// always name the origin of such a request; clients that name none hold no ambient cookies.
-pub layer WebEdge: http.App needs { http.App, std.sys.Env } fails { BadSetting } {
+pub layer WebEdge: http.App
+    needs { http.App, blog_backend.shared.kernel.RequestFailure, std.sys.Env }
+    fails { BadSetting }
+{
     let origins: Vec<str> = web_origins()?
 
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
@@ -26,10 +29,9 @@ pub layer WebEdge: http.App needs { http.App, std.sys.Env } fails { BadSetting }
             .None => true,
         }
         if !safe && !known {
-            let refused = blog_backend.shared.kernel.AppError.Forbidden {
-                name: "unknown-origin", message: "This origin is not in WEB_ORIGINS.",
-            }
-            return http.Response.problem(refused.to_problem())
+            return blog_backend.shared.kernel.refused(
+                blog_backend.shared.kernel.Failure.forbidden("unknown-origin", "This origin is not in WEB_ORIGINS."),
+            )
         }
         let response = http.App.handle(mut req)
         req.apply_cors(mut response, cors)

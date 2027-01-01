@@ -1,0 +1,38 @@
+namespace blog_backend.shared.kernel
+
+/// Why the request at hand was refused or failed. Whoever answers with an error reports it here, and the request log
+/// takes it into the one line it writes.
+pub shareable service RequestFailure {
+    fn report(e: Failure)
+    /// Leaves nothing behind for the next request.
+    fn take() -> Option<Failure>
+}
+
+/// One place is enough, since the server answers requests one at a time.
+pub layer RequestFailure.Latest: RequestFailure {
+    let latest: std.sync.Mutex<Option<Failure>> = std.sync.Mutex.new<Option<Failure>>(.None)
+
+    fn report(e: Failure) {
+        latest.with { mut kept: Option<Failure> => kept = .Some(e.clone()) }
+    }
+    fn take() -> Option<Failure> {
+        latest.with { mut kept: Option<Failure> => kept.take() }
+    }
+}
+
+/// The answer a client gets for `e`, reported on the way.
+pub fn refused(e: Failure) -> http.Response needs { RequestFailure } {
+    RequestFailure.report(e)
+    http.Response.problem(e.clone())
+}
+
+/// What a route answers: its result, or the failure of its context.
+pub fn answered<T, E: AppError>(move outcome: Result<T, E>) -> T
+    needs { RequestFailure }
+    fails { http.Answered }
+{
+    match move outcome {
+        .Ok(answer) => answer,
+        .Err(e) => fail http.Answered { answer: refused(AppError.failure(e)) },
+    }
+}

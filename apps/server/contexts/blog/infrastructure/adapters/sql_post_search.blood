@@ -64,7 +64,7 @@ pub layer PostSearch.Sql: PostSearch needs { sql.Db } {
                 rows.push(tx.query_one<PostRow>(sql"SELECT * FROM posts WHERE id = $id")?)
             }
             with_tags(tx, rows)?
-        }) catch { e => fail BlogError.of_sql(e) }
+        }) catch { e => fail .Internal { detail: "sql: $e" } }
         let scored: Vec<(i64, PostMatch)> = []
         for post in to_posts(found)? {
             let excerpt = search_excerpt(plain_text(post.content()), query)

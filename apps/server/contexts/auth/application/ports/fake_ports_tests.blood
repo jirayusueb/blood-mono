@@ -15,7 +15,7 @@ pub layer UserDirectory.Fake: UserDirectory {
                 Option<AuthUser>.Some(one)
             }
         }})
-        made ?? fail AuthError.EmailTaken
+        made ?? fail .Internal { detail: "the email is taken" }
     }
     fn find_by_email(email: str) -> Option<AuthUser> fails { AuthError } {
         std.sync.Shared.with_mutex(people, { m => m.get_cloned(email) })

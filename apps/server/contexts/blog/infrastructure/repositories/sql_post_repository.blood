@@ -4,7 +4,7 @@ namespace blog_backend.blog
 priv fn find_one(query: sql.Query) -> Option<Post> needs { sql.Db } fails { BlogError } {
     let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<StoredPost> {
         with_tags(tx, tx.query_as<PostRow>(query)?)?
-    }) catch { e => fail BlogError.of_sql(e) }
+    }) catch { e => fail .Internal { detail: "sql: $e" } }
     if found.is_empty() { .None } else { .Some(found[0].to_post()?) }
 }
 
@@ -43,7 +43,7 @@ pub layer PostRepository.Sql: PostRepository needs { sql.Db } {
                 .None => published_rows(tx, request)?,
             }
             with_tags(tx, rows)?
-        }) catch { e => fail BlogError.of_sql(e) }
+        }) catch { e => fail .Internal { detail: "sql: $e" } }
         Page.of(to_posts(found)?, request, { post =>
             Cursor { sort_key: (post.public_since() ?? post.updated_at()).ns, id: post.id() }
         })
@@ -54,7 +54,7 @@ pub layer PostRepository.Sql: PostRepository needs { sql.Db } {
     {
         let found = sql.tx_with(.ReadOnly, |mut tx: sql.Tx| -> Vec<StoredPost> {
             with_tags(tx, author_rows(tx, author.value().to_i64(), request)?)?
-        }) catch { e => fail BlogError.of_sql(e) }
+        }) catch { e => fail .Internal { detail: "sql: $e" } }
         Page.of(to_posts(found)?, request, { post =>
             Cursor { sort_key: post.updated_at().ns, id: post.id() }
         })
@@ -76,7 +76,7 @@ pub layer PostRepository.Sql: PostRepository needs { sql.Db } {
             id
         }) catch {
             sql.Error.UniqueViolation => fail .SlugTaken,
-            e => fail BlogError.of_sql(e),
+            e => fail .Internal { detail: "sql: $e" },
         }
         Post.create(id.to_u64(), new)
     }
@@ -107,7 +107,7 @@ pub layer PostRepository.Sql: PostRepository needs { sql.Db } {
             changed > 0
         }) catch {
             sql.Error.UniqueViolation => fail .SlugTaken,
-            e => fail BlogError.of_sql(e),
+            e => fail .Internal { detail: "sql: $e" },
         }
     }
 }

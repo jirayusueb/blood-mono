@@ -1,5 +1,0 @@
-namespace blog_backend.users
-
-pub fn UserError.of_sql(e: sql.Error) -> UserError {
-    UserError.Internal { detail: "sql: $e" }
-}

@@ -89,7 +89,7 @@ const OUTER_PACKAGES = {
 }
 
 /** Not even an adapter in `acl/` may touch these of another context. */
-const HIDDEN_FROM_OTHERS = /^(?:infrastructure|domain\/(?:entities|value_objects))\b/
+const HIDDEN_FROM_OTHERS = /^(?:infrastructure|domain\/(?:entities|values))\b/
 
 function* problemsIn({ context, layer, isAcl, isTest }, line) {
   for (const [, other] of line.matchAll(/\bblog_backend\.(\w+)/g)) {

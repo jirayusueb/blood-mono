@@ -7,7 +7,7 @@ pub layer SessionRepository.Sql: SessionRepository needs { sql.Db } {
             INSERT INTO sessions (fingerprint, user_id, expires_at)
             VALUES (${row.fingerprint}, ${row.user_id}, ${row.expires_at})
             """.exec() catch {
-            e => fail AuthError.of_sql(e),
+            e => fail .Internal { detail: "sql: $e" },
         }
     }
 
@@ -15,7 +15,7 @@ pub layer SessionRepository.Sql: SessionRepository needs { sql.Db } {
         let found = sql"""
             SELECT fingerprint, user_id, expires_at FROM sessions WHERE fingerprint = $fingerprint
             """.query_opt<SessionRow>() catch {
-            e => fail AuthError.of_sql(e),
+            e => fail .Internal { detail: "sql: $e" },
         }
         found.map({ move row => row.to_session() })
     }
@@ -25,14 +25,14 @@ pub layer SessionRepository.Sql: SessionRepository needs { sql.Db } {
         let changed = sql"""
             UPDATE sessions SET expires_at = ${row.expires_at} WHERE fingerprint = ${row.fingerprint}
             """.exec() catch {
-            e => fail AuthError.of_sql(e),
+            e => fail .Internal { detail: "sql: $e" },
         }
         changed > 0
     }
 
     fn remove(fingerprint: str) fails { AuthError } {
         let _ = sql"DELETE FROM sessions WHERE fingerprint = $fingerprint".exec() catch {
-            e => fail AuthError.of_sql(e),
+            e => fail .Internal { detail: "sql: $e" },
         }
     }
 }

@@ -15,12 +15,12 @@ The blog's HTTP API, in Blood with SQLite. Commands and permissions are in the r
 Each folder of `contexts/` is one bounded context with its own namespace, a vertical slice whose dependencies point
 inward:
 
-- `domain/`: entities, value objects and errors. Business rules live here, and know of no port.
+- `domain/`: entities, values and errors. Business rules live here, and know of no port.
 - `application/`: use cases, one to a file in `usecases/`, each a type with an `execute`: load, call the entity,
   save. They depend on ports only, which are in `ports/`. What several use cases share is in `services/`.
 - `infrastructure/`: `repositories/`, `adapters/` for the other ports, migrations, and `acl/`, the way to other
   contexts. The only place with queries.
-- `presentation/`: routes, and turning errors into answers.
+- `presentation/`: routes, and what they take and answer.
 
 `shared/kernel/` holds the few things that mean the same everywhere, in the same layers. Keep it tiny: no
 entities, nothing only one context uses, and no port but the unit of work, which can span contexts. `bootstrap/` holds
@@ -42,10 +42,10 @@ what belongs to the program as a whole.
   the slow parts are done, with its work passed to each write.
 - Deleting a post is an entity's method that marks it, never a `DELETE`. Every new query on posts leaves deleted ones
   out, and what was unique about one is free again.
-- Each context has its own errors; one with routes turns them into the shared kernel's `AppError` in
-  `application/mappers/`. Only the kernel says which kind gets which HTTP status.
+- Each context has its own errors, and there are no error mappers: one that reaches a client is an `AppError`, which
+  says its kind, name and message beside its variants. Only the kernel says which kind gets which HTTP status.
 - Raise errors with `fails` and pass them on with `?`. In a `catch`, name the failure you expect and pass on the
-  rest; never swallow it. Convert foreign errors at the edge.
+  rest; never swallow it. A foreign error, of a package or another context, becomes `Internal` where it is caught.
 - Saving says which version was read, and is refused when the stored one is newer: apply the change to that one again.
 - A repository adds, finds and replaces, and removes only what need not be kept, such as a session. An
   entity's method is named after what happens to it.
@@ -79,8 +79,8 @@ what belongs to the program as a whole.
   production the proxy in front must limit both, by address.
 - Every wrong sign-in fails the same way and takes as long, so nothing tells which emails exist.
 - The Markdown renderer is what keeps scripts out of readers' browsers: never let raw HTML through.
-- Never log an email, a password, a token, a query string or a body. Logging is a layer around the routes; a
-  use case logs nothing.
+- Never log an email, a password, a token, a query string or a body. Each request is one line, written at the
+  edge, which says why it failed; a route only reports its failure, and a use case logs nothing.
 
 ## Tests
 

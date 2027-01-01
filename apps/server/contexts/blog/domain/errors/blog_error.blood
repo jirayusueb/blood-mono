@@ -22,3 +22,34 @@ pub enum BlogError {
     Missing,
     Internal { detail: str },
 }
+
+impl blog_backend.shared.kernel.AppError for BlogError {
+    fn failure(e: Self) -> blog_backend.shared.kernel.Failure {
+        match e {
+            .BadTitle => .validation("bad-title", "A title has 1 to $MAX_TITLE_CHARS characters."),
+            .BadSlug => .validation(
+                "bad-slug", "An address has 1 to $MAX_SLUG_CHARS characters, with at least one letter or digit.",
+            ),
+            .BadTags => .validation(
+                "bad-tags", "A post has at most $MAX_TAGS tags, each of 1 to $MAX_TAG_CHARS characters.",
+            ),
+            .BadContent => .validation("bad-content", "The content is too long."),
+            .BadSearch => .validation(
+                "bad-search", "A search has 1 to $MAX_QUERY_CHARS characters, with at least one letter or digit.",
+            ),
+            .BadCursor => .validation("bad-cursor", "This is not a cursor from an earlier page."),
+            .BadVersion => .validation("bad-version", "This is not the `updated_at` of a version of the post."),
+            .EmptyContent => .validation("empty-content", "A public post can't be empty."),
+            .SignedOut => .unauthorized("signed-out", "Sign in first."),
+            .Missing => .not_found("post-missing", "There is no such post."),
+            .SlugTaken => .conflict("slug-taken", "Another post already has this address."),
+            .SlugLocked => .conflict("slug-locked", "The address is fixed once a post has been public."),
+            .EditedElsewhere => .conflict(
+                "edited-elsewhere", "The post has a newer version than the one that was edited.",
+            ),
+            .NotPublished => .conflict("not-published", "Only a published post can be archived."),
+            .NotDraft => .conflict("not-draft", "Only a draft can be deleted."),
+            .Internal { detail } => .internal(detail),
+        }
+    }
+}

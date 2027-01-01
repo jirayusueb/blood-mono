@@ -5,7 +5,7 @@ pub layer CurrentAuthor.Auth: CurrentAuthor
 {
     fn identify(credentials: Credentials) -> Option<blog_backend.shared.kernel.UserId> fails { BlogError } {
         let found = blog_backend.auth.signed_in_user_of(credentials.cookie) catch {
-            e => fail BlogError.of_auth(e),
+            e => fail .Internal { detail: "auth: $e" },
         }
         found.map({ move user => user.id })
     }

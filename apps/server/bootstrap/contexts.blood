@@ -3,5 +3,5 @@ namespace blog_backend
 /// `Auth.UseCases` stays out: it takes the cookie settings, so whoever provides this provides it too.
 pub bundle Contexts.Live = {
     blog_backend.blog.Blog.Live, blog_backend.users.Users.Live, blog_backend.auth.Auth.Live,
-    blog_backend.shared.kernel.UnitOfWork.Sql
+    blog_backend.shared.kernel.UnitOfWork.Sql, blog_backend.shared.kernel.RequestFailure.Latest
 }

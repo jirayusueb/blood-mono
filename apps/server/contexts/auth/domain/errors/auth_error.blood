@@ -5,8 +5,16 @@ pub enum AuthError {
     /// Never says which of the two was wrong.
     InvalidCredentials,
     BadPassword,
-    BadEmail,
-    BadName,
-    EmailTaken,
     Internal { detail: str },
+}
+
+impl blog_backend.shared.kernel.AppError for AuthError {
+    fn failure(e: Self) -> blog_backend.shared.kernel.Failure {
+        match e {
+            .InvalidCredentials => .unauthorized("invalid-credentials", "The email or the password is wrong."),
+            // Only the seed can fail with this, and it runs before there is anyone to answer.
+            .BadPassword => .internal("$e"),
+            .Internal { detail } => .internal(detail),
+        }
+    }
 }

@@ -1,5 +1,0 @@
-namespace blog_backend.blog
-
-pub fn BlogError.of_sql(e: sql.Error) -> BlogError {
-    BlogError.Internal { detail: "sql: $e" }
-}

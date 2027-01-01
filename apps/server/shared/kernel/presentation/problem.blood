@@ -1,17 +1,24 @@
 namespace blog_backend.shared.kernel
 
-/// As RFC 9457 Problem Details, whose `type` is `urn:problem-type:` and the error's name.
-pub fn AppError.to_problem(e: AppError) -> http.ProblemDetails {
-    match e {
-        .Validation { name, message } => problem(400, name, message),
-        .Unauthorized { name, message } => problem(401, name, message),
-        .Forbidden { name, message } => problem(403, name, message),
-        .NotFound { name, message } => problem(404, name, message),
-        .Conflict { name, message } => problem(409, name, message),
-        .Internal { .. } => http.ProblemDetails.from_status(500),
+pub fn Failure.Kind.status(kind: Failure.Kind) -> u16 {
+    match kind {
+        .Validation => 400,
+        .Unauthorized => 401,
+        .Forbidden => 403,
+        .NotFound => 404,
+        .Conflict => 409,
+        .Internal => 500,
     }
 }
 
-priv fn problem(status: u16, name: str, title: str) -> http.ProblemDetails {
-    http.ProblemDetails { kind: "urn:problem-type:$name", title: title.clone(), status: .Some(status) }
+/// As RFC 9457 Problem Details, whose `type` is `urn:problem-type:` and the error's name. An internal error tells
+/// nothing but its status.
+impl http.Problem for Failure {
+    fn into_problem(move value: Self) -> http.ProblemDetails {
+        let status = value.kind.status()
+        if value.kind is .Internal { return http.ProblemDetails.from_status(status) }
+        http.ProblemDetails {
+            kind: "urn:problem-type:${value.name}", title: value.message.clone(), status: .Some(status),
+        }
+    }
 }

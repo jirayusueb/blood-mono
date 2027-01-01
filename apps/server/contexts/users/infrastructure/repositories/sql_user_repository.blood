@@ -4,7 +4,7 @@ pub layer UserRepository.Sql: UserRepository needs { sql.Db } {
     fn find(id: blog_backend.shared.kernel.UserId) -> Option<User> fails { UserError } {
         let key = id.value().to_i64()
         let found = sql"SELECT id, email, name FROM users WHERE id = $key".query_opt<UserRow>() catch {
-            e => fail UserError.of_sql(e),
+            e => fail .Internal { detail: "sql: $e" },
         }
         found.map({ move row => row.to_user()? })
     }
@@ -12,7 +12,7 @@ pub layer UserRepository.Sql: UserRepository needs { sql.Db } {
     fn find_by_email(email: Email) -> Option<User> fails { UserError } {
         let address = email.value()
         let found = sql"SELECT id, email, name FROM users WHERE email = $address".query_opt<UserRow>() catch {
-            e => fail UserError.of_sql(e),
+            e => fail .Internal { detail: "sql: $e" },
         }
         found.map({ move row => row.to_user()? })
     }
@@ -25,7 +25,7 @@ pub layer UserRepository.Sql: UserRepository needs { sql.Db } {
                 INSERT INTO users (email, name) VALUES ($address, $display_name) RETURNING id
                 """.scalar<i64>() catch {
                 sql.Error.UniqueViolation => fail .EmailTaken,
-                e => fail UserError.of_sql(e),
+                e => fail .Internal { detail: "sql: $e" },
             }
             User.create(blog_backend.shared.kernel.UserId.of(id.to_u64()), email, name)
         }

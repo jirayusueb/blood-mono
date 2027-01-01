@@ -1,7 +1,10 @@
 namespace blog_backend
 
-/// Leaves out the query string, headers and bodies, which can hold secrets.
-pub layer RequestLog: http.App needs { http.App, std.Log, std.sys.Clock } {
+/// One line for each request, with why it failed if it did. Leaves out the query string, headers and bodies, which can
+/// hold secrets.
+pub layer RequestLog: http.App
+    needs { http.App, blog_backend.shared.kernel.RequestFailure, std.Log, std.sys.Clock }
+{
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         http.App.routes(mut b)?
     }
@@ -11,13 +14,28 @@ pub layer RequestLog: http.App needs { http.App, std.Log, std.sys.Clock } {
         let method = http.method_name(req.method())
         let path = std.text.from_utf8_slice(req.path()) ?? "(not UTF-8)"
         let response = http.App.handle(mut req)
-        let level: std.log.Level = if response.status >= 500 { .Error } else { .Info }
-        std.Log.log(level, "http", "request", [
+        let failure = blog_backend.shared.kernel.RequestFailure.take()
+        let name = ""
+        let cause = ""
+        if failure is .Some(e) {
+            name = e.name.clone()
+            cause = e.cause ?? ""
+        }
+        let fields: Vec<std.log.Field> = [
             .Str("method", method),
             .Str("path", path),
             .Uint("status", response.status.to_u64()),
             .Uint("micros", (std.sys.Clock.now() - started) / 1000),
-        ])
+        ]
+        if !name.is_empty() { fields.push(.Str("error", name)) }
+        if !cause.is_empty() { fields.push(.Str("cause", cause)) }
+        std.Log.log(level_of(response.status), "http", "request", fields)
         response
     }
+}
+
+/// A run of refused sign-ins or unknown origins is worth noticing; the other refusals are a caller's everyday mistakes.
+priv fn level_of(status: u16) -> std.log.Level {
+    if status >= 500 { return .Error }
+    if status == 401 || status == 403 { .Warn } else { .Info }
 }

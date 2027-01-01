@@ -1,15 +1,39 @@
 namespace blog_backend.shared.kernel
 
-/// What went wrong, in the few kinds every context shares. A context raises errors of its own and turns them into
-/// these at its edge, so that what a kind means to a client is decided once.
-/// Clients tell errors apart by `name`; `message` says the same to people and never holds secrets.
+/// An error that says itself what the outside may know of it. Every context's own error does, beside its variants.
+pub trait AppError {
+    fn failure(e: Self) -> Failure
+}
+
+/// Clients tell failures apart by `name`; `message` says the same to people and never holds secrets.
 @derive(Eq, Show)
-pub enum AppError {
-    Validation { name: str, message: str },
-    Unauthorized { name: str, message: str },
-    Forbidden { name: str, message: str },
-    NotFound { name: str, message: str },
-    Conflict { name: str, message: str },
-    /// Ours to fix. `detail` is for the log alone.
-    Internal { detail: str },
+pub struct Failure {
+    pub kind: Failure.Kind,
+    pub name: str,
+    pub message: str,
+    /// For the log alone, so it may say what a client must not know.
+    pub cause: Option<str>,
+}
+
+/// The few kinds every context shares, so that what one means to a client is decided once.
+@derive(Copy, Eq, Show)
+pub enum Failure.Kind { Validation, Unauthorized, Forbidden, NotFound, Conflict, Internal }
+
+pub fn Failure.validation(name: str, message: str) -> Failure { refusal(.Validation, name, message) }
+
+pub fn Failure.unauthorized(name: str, message: str) -> Failure { refusal(.Unauthorized, name, message) }
+
+pub fn Failure.forbidden(name: str, message: str) -> Failure { refusal(.Forbidden, name, message) }
+
+pub fn Failure.not_found(name: str, message: str) -> Failure { refusal(.NotFound, name, message) }
+
+pub fn Failure.conflict(name: str, message: str) -> Failure { refusal(.Conflict, name, message) }
+
+/// Ours to fix, and no business of the client's.
+pub fn Failure.internal(cause: str) -> Failure {
+    Failure { kind: .Internal, name: "internal", message: "Something went wrong.", cause: .Some(cause.clone()) }
+}
+
+priv fn refusal(kind: Failure.Kind, name: str, message: str) -> Failure {
+    Failure { kind, name: name.clone(), message: message.clone(), cause: .None }
 }

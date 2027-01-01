@@ -4,7 +4,7 @@ pub layer AuthorDirectory.Users: AuthorDirectory needs { blog_backend.users.User
     fn name_of(author: blog_backend.shared.kernel.UserId) -> Option<str> fails { BlogError } {
         let user = blog_backend.users.GetUser.execute(author) catch {
             blog_backend.users.UserError.Missing { .. } => return .None,
-            e => fail BlogError.of_users(e),
+            e => fail .Internal { detail: "users: $e" },
         }
         .Some(user.name.clone())
     }

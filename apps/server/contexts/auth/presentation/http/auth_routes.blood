@@ -5,16 +5,16 @@ namespace blog_backend.auth
 pub service Auth {
     @http.post(path: "/sign-in/email")
     @http.body(request)
-    fn sign_in(request: SignInRequest) -> http.With<SignedInResponse> fails { AuthError, http.Answered }
+    fn sign_in(request: SignInRequest) -> http.With<SignedInResponse> fails { http.Answered }
 
     @http.post(path: "/sign-out")
     @http.cookies(cookie_token: "session_token")
-    fn sign_out(cookie_token: Option<str>) -> http.With<()> fails { AuthError, http.Answered }
+    fn sign_out(cookie_token: Option<str>) -> http.With<()> fails { http.Answered }
 
     /// `null` when nobody is signed in. Asking keeps a session alive: the cookie comes back renewed once a day.
     @http.get(path: "/get-session")
     @http.cookies(cookie_token: "session_token")
-    fn get_session(cookie_token: Option<str>) -> http.With<Option<SignedInResponse>> fails { AuthError, http.Answered }
+    fn get_session(cookie_token: Option<str>) -> http.With<Option<SignedInResponse>> fails { http.Answered }
 }
 
 /// Says who is signed in, so no cache on the way may keep it.
@@ -27,29 +27,38 @@ priv fn with_cookie<T>(move answer: http.With<T>, older: Option<str>, line: str)
 }
 
 pub layer Auth.UseCases(move session_cookie: SessionCookie): Auth
-    needs { UserDirectory, AccountRepository, SessionRepository, PasswordHasher, TokenGenerator, std.sys.Clock }
+    needs {
+        UserDirectory, AccountRepository, SessionRepository, PasswordHasher, TokenGenerator, std.sys.Clock,
+        blog_backend.shared.kernel.RequestFailure
+    }
 {
-    fn sign_in(request: SignInRequest) -> http.With<SignedInResponse> fails { AuthError } {
-        let output = SignIn.execute(request.to_input())?
-        let set_cookie = session_cookie.issue(output.token)?
-        with_cookie(unstored(SignedInResponse.of(output)), session_cookie.clear_older()?, set_cookie)
+    fn sign_in(request: SignInRequest) -> http.With<SignedInResponse> fails { http.Answered } {
+        blog_backend.shared.kernel.answered(try {
+            let output = SignIn.execute(request.to_input())?
+            let set_cookie = session_cookie.issue(output.token)?
+            with_cookie(unstored(SignedInResponse.of(output)), session_cookie.clear_older()?, set_cookie)
+        })?
     }
 
-    fn sign_out(cookie_token: Option<str>) -> http.With<()> fails { AuthError } {
-        if cookie_token is .Some(token) { SignOut.execute(token)? }
-        with_cookie(http.With.new(204, ()), session_cookie.clear_older()?, session_cookie.clear()?)
+    fn sign_out(cookie_token: Option<str>) -> http.With<()> fails { http.Answered } {
+        blog_backend.shared.kernel.answered(try {
+            if cookie_token is .Some(token) { SignOut.execute(token)? }
+            with_cookie(http.With.new(204, ()), session_cookie.clear_older()?, session_cookie.clear()?)
+        })?
     }
 
-    fn get_session(cookie_token: Option<str>) -> http.With<Option<SignedInResponse>> fails { AuthError } {
-        let found: Option<RenewedSessionOutput> = match cookie_token {
-            .Some(token) => RenewSession.execute(token)?,
-            .None => .None,
-        }
-        let .Some(output) = found else { return unstored(Option<SignedInResponse>.None) }
-        let answer = unstored(Option<SignedInResponse>.Some(SignedInResponse.of(output.signed_in)))
-        if output.renewed {
-            return answer.with_header("Set-Cookie", session_cookie.issue(output.signed_in.token)?)
-        }
-        answer
+    fn get_session(cookie_token: Option<str>) -> http.With<Option<SignedInResponse>> fails { http.Answered } {
+        blog_backend.shared.kernel.answered(try {
+            let found: Option<RenewedSessionOutput> = match cookie_token {
+                .Some(token) => RenewSession.execute(token)?,
+                .None => .None,
+            }
+            let .Some(output) = found else { return unstored(Option<SignedInResponse>.None) }
+            let answer = unstored(Option<SignedInResponse>.Some(SignedInResponse.of(output.signed_in)))
+            if output.renewed {
+                return answer.with_header("Set-Cookie", session_cookie.issue(output.signed_in.token)?)
+            }
+            answer
+        })?
     }
 }

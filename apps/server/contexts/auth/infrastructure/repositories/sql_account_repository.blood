@@ -8,7 +8,7 @@ pub layer AccountRepository.Sql: AccountRepository needs { sql.Db } {
                 INSERT INTO accounts (user_id, provider_id, account_id, password_hash)
                 VALUES (${row.user_id}, ${row.provider_id}, ${row.account_id}, ${row.password_hash})
                 """.exec() catch {
-                e => fail AuthError.of_sql(e),
+                e => fail .Internal { detail: "sql: $e" },
             }
         }
     }
@@ -19,7 +19,7 @@ pub layer AccountRepository.Sql: AccountRepository needs { sql.Db } {
             SELECT user_id, provider_id, account_id, password_hash FROM accounts
             WHERE user_id = $id AND provider_id = $PASSWORD_PROVIDER
             """.query_opt<AccountRow>() catch {
-            e => fail AuthError.of_sql(e),
+            e => fail .Internal { detail: "sql: $e" },
         }
         found.map({ move row => row.to_account()? })
     }
