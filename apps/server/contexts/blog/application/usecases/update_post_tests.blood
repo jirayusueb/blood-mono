@@ -8,7 +8,10 @@ priv fn edit(post: Post, title: str, edited_from: Option<std.time.Timestamp>) ->
 }
 
 test "an edit of an older version is refused, and the newer one stays" {
-    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
+    provide {
+        std.sys.Clock.Test, std.sys.Random.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()),
+        PostRepository.Sql
+    } {
         let draft = PostRepository.add(new_post(1, "one", [])?)?
         let opened = draft.updated_at()
         let newer = UpdatePost.execute(edit(draft, "Newer", .Some(opened)))?
@@ -22,7 +25,10 @@ test "an edit of an older version is refused, and the newer one stays" {
 }
 
 test "publishing leaves the version that is being edited as it was" {
-    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql } {
+    provide {
+        std.sys.Clock.Test, std.sys.Random.Live, sql.sqlite.MemoryWith(migrations: blog_migrations()),
+        PostRepository.Sql
+    } {
         let draft = PostRepository.add(new_post(1, "one", [])?)?
         let _ = PublishPost.execute(OwnPostInput { id: draft.id(), author: draft.author() })?
         let saved = UpdatePost.execute(edit(draft, "New", .Some(draft.updated_at())))?
@@ -53,7 +59,8 @@ priv layer PostRepository.SavedMeanwhile: PostRepository needs { PostRepository 
 
 test "a version saved while this one was being saved is not written over" {
     provide {
-        std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql,
+        std.sys.Clock.Test, std.sys.Random.Live,
+        sql.sqlite.MemoryWith(migrations: blog_migrations()), PostRepository.Sql,
         PostRepository.SavedMeanwhile
     } {
         let draft = PostRepository.add(new_post(1, "one", [])?)?

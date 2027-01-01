@@ -11,7 +11,7 @@ priv fn register(email: str) -> UserOutput
 
 test "a user is registered and found" {
     provide {
-        std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: user_migrations()), Users.Live,
+        std.sys.Clock.Test, std.sys.Random.Live, sql.sqlite.MemoryWith(migrations: user_migrations()), Users.Live,
         blog_backend.shared.kernel.UnitOfWork.Sql
     } {
         let ada = register("Ada@example.com")?

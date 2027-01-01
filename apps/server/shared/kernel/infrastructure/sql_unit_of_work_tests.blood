@@ -12,7 +12,7 @@ priv fn note(work: Work, text: str) needs { sql.Db } fails { sql.Error } {
 priv fn notes() -> i64 needs { sql.Db } fails { sql.Error } { sql"SELECT COUNT(*) FROM notes".scalar<i64>()? }
 
 test "a unit of work stores every write of its body, or none when the body fails" {
-    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: []), UnitOfWork.Sql } {
+    provide { std.sys.Clock.Test, std.sys.Random.Live, sql.sqlite.MemoryWith(migrations: []), UnitOfWork.Sql } {
         let _ = sql"CREATE TABLE notes (text TEXT NOT NULL)".exec()?
         assert UnitOfWork.run<u64>({ work => note(work, "one")?; note(work, "two")?; 7 })? == 7
         assert notes()? == 2

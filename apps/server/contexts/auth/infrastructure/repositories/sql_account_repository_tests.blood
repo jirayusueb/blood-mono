@@ -14,7 +14,8 @@ priv fn store(user_id: blog_backend.shared.kernel.UserId, hash: str)
 
 test "a password account is stored once and found by its user" {
     provide {
-        std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: auth_migrations()), AccountRepository.Sql,
+        std.sys.Clock.Test, std.sys.Random.Live,
+        sql.sqlite.MemoryWith(migrations: auth_migrations()), AccountRepository.Sql,
         blog_backend.shared.kernel.UnitOfWork.Sql
     } {
         let ada = blog_backend.shared.kernel.UserId.of(1)
@@ -28,7 +29,8 @@ test "a password account is stored once and found by its user" {
 
 test "an account at another provider needs no hash and is not a password account" {
     provide {
-        std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: auth_migrations()), AccountRepository.Sql,
+        std.sys.Clock.Test, std.sys.Random.Live,
+        sql.sqlite.MemoryWith(migrations: auth_migrations()), AccountRepository.Sql,
         blog_backend.shared.kernel.UnitOfWork.Sql
     } {
         let _ = sql"INSERT INTO accounts (user_id, provider_id, account_id) VALUES (1, 'github', '99')".exec()?

@@ -1,7 +1,7 @@
 namespace blog_backend
 
 test "a database from the days of todos keeps its rows" {
-    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+    provide { std.sys.Clock.Test, std.sys.Random.Live, sql.sqlite.Memory } {
         sql.exec_script("CREATE TABLE todos (id INTEGER PRIMARY KEY, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)")?
         let _ = sql"INSERT INTO todos (title, done) VALUES ('old one', 1)".exec()?
         assert sql.migrate(all_migrations())? == all_migrations().len()

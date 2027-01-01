@@ -1,7 +1,10 @@
 namespace blog_backend.auth
 
 test "a session round-trips and can be removed twice" {
-    provide { std.sys.Clock.Test, sql.sqlite.MemoryWith(migrations: auth_migrations()), SessionRepository.Sql } {
+    provide {
+        std.sys.Clock.Test, std.sys.Random.Live, sql.sqlite.MemoryWith(migrations: auth_migrations()),
+        SessionRepository.Sql
+    } {
         let session = Session.create(SessionToken.of("t"), blog_backend.shared.kernel.UserId.of(1), std.time.Timestamp { ns: 5 })
         SessionRepository.add(session)?
         assert SessionRepository.find(session.fingerprint())? == .Some(session.clone())
